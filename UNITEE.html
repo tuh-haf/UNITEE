@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UNITEE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #f8fafc;
+            color: #0f172a;
+        }
+        .bg-brand {
+            background: linear-gradient(135deg, #6d28d9 0%, #0284c7 100%);
+        }
+        .text-brand {
+            background: linear-gradient(135deg, #6d28d9 0%, #0284c7 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .kanban-col {
+            min-height: 240px;
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .kanban-col.drag-over {
+            background-color: #f5f3ff;
+            border-color: #8b5cf6;
+        }
+        .task-card {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+        }
+        .task-card:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.12);
+        }
+        .task-card.dragging {
+            opacity: 0.45;
+        }
+        .switch-track {
+            transition: background-color 0.2s ease;
+        }
+        .switch-knob {
+            transition: transform 0.2s ease;
+        }
+        .fade-in {
+            animation: fadeIn 0.16s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Tùy chỉnh thanh cuộn gọn gàng */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ===================================================== -->
+    <!-- THANH ĐIỀU HƯỚNG TRÊN CÙNG (HEADER)                   -->
+    <!-- ===================================================== -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200/90">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+            <!-- Trái: Logo UNITEE + Breadcrumb -->
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="goHome()" class="flex items-center gap-2 shrink-0 group">
+                    <span class="w-8 h-8 rounded-xl bg-brand text-white font-extrabold text-sm flex items-center justify-center shadow-sm">U</span>
+                    <span class="text-base font-extrabold tracking-tight text-brand">UNITEE</span>
+                </button>
+                <nav id="header-breadcrumb" class="hidden md:flex items-center gap-1.5 text-xs font-medium text-slate-400 truncate pl-3 border-l border-slate-200"></nav>
+            </div>
+
+            <!-- Phải: Tài liệu + Thông báo + Tài khoản -->
+            <div class="flex items-center gap-2">
+                <button onclick="openModal('modal-docs')" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors">
+                    Tài liệu
+                </button>
+
+                <button onclick="openModal('modal-notif')" class="relative p-2 rounded-xl text-slate-500 hover:bg-slate-100 hover:text-violet-700 transition-colors" title="Thông báo hạn nộp">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                    <span id="notif-badge" class="hidden absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+                </button>
+
+                <button onclick="openModal('modal-account')" class="flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-xl border border-slate-200 hover:border-violet-300 bg-white shadow-sm transition-all">
+                    <span id="hdr-avatar" class="w-6 h-6 rounded-full bg-brand text-white text-[11px] font-bold flex items-center justify-center">U</span>
+                    <span id="hdr-label" class="text-xs font-semibold text-slate-800 max-w-[150px] truncate">Đăng nhập</span>
+                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================== -->
+    <!-- NỘI DUNG CHÍNH (3 MÀN HÌNH)                           -->
+    <!-- ===================================================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- MÀN 1: TRANG CHỦ (DANH SÁCH NHÓM) -->
+        <section id="view-home" class="space-y-6 fade-in">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-xl font-extrabold text-slate-900">Nhóm của tôi</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Chọn nhóm để theo dõi tiến độ và phân công</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="openJoinModal()" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-white hover:border-violet-400 text-slate-700 text-xs font-semibold transition-colors">
+                        Nhập mã nhóm
+                    </button>
+                    <button onclick="openCreateRoomModal()" class="px-4 py-2 rounded-xl bg-brand hover:opacity-95 text-white text-xs font-semibold shadow-sm transition-opacity">
+                        + Tạo nhóm mới
+                    </button>
+                </div>
+            </div>
+
+            <div id="home-rooms-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <!-- MÀN 2: TỔNG QUAN NHÓM (CÔNG VIỆC CHUNG & 15 THÀNH VIÊN) -->
+        <section id="view-overview" class="hidden space-y-5 fade-in">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <button onclick="goHome()" class="md:hidden text-xs font-semibold text-violet-700 hover:underline">← Trang chủ</button>
+                        <h2 id="ov-room-name" class="text-lg font-extrabold text-slate-900 truncate"></h2>
+                    </div>
+                    <p id="ov-room-topic" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="openMembersModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
+                        Tiến độ thành viên (<span id="ov-member-count">15</span>)
+                    </button>
+                    <button onclick="openLogsModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
+                        Lịch sử
+                    </button>
+                    <button onclick="openModal('modal-docs')" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
+                        Tài liệu
+                    </button>
+                    <button onclick="copyRoomLink()" class="px-3 py-1.5 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold transition-colors">
+                        Link mời
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tiến độ 4 bước (bấm để lọc nhanh) -->
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div id="ov-workflow-steps" class="flex flex-wrap items-center gap-1.5 text-xs font-semibold"></div>
+                    <span id="ov-pct-label" class="text-xs font-extrabold text-slate-900"></span>
+                </div>
+                <div id="ov-progress-bar" class="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex"></div>
+            </div>
+
+            <!-- Danh sách 15 thành viên (bấm vào từng người để vào thẳng việc của người đó) -->
+            <div class="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-xs font-bold text-slate-700">Thành viên nhóm <span class="font-normal text-slate-400">· Bấm vào tên để xem việc</span></h3>
+                    <button onclick="openModal('modal-account')" class="text-xs font-semibold text-violet-700 hover:underline">
+                        Đăng nhập Gmail
+                    </button>
+                </div>
+                <div id="ov-members-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2"></div>
+            </div>
+
+            <!-- Bảng công việc chung -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-0.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Công việc chung</h3>
+                    <button id="ov-clear-filter" onclick="setOverviewStepFilter(null)" class="hidden text-xs font-semibold text-violet-700 hover:underline">Hiện tất cả</button>
+                </div>
+                <div id="overview-kanban" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
+            </div>
+        </section>
+
+        <!-- MÀN 3: KHÔNG GIAN LÀM VIỆC (TRƯỞNG NHÓM HOẶC THÀNH VIÊN) -->
+        <section id="view-workspace" class="hidden space-y-4 fade-in">
+            <!-- Thanh đầu trang không gian làm việc -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button onclick="openOverview()" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold shrink-0 transition-colors">
+                        ← Tổng quan
+                    </button>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h2 id="ws-title" class="text-sm sm:text-base font-extrabold text-slate-900 truncate"></h2>
+                            <span id="ws-role-badge" class="px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0"></span>
+                        </div>
+                        <p id="ws-subtitle" class="text-xs text-slate-500 truncate"></p>
+                    </div>
+                </div>
+
+                <!-- Công cụ cho Trưởng nhóm (SV A) -->
+                <div id="leader-toolbar" class="hidden flex flex-wrap items-center gap-2">
+                    <button id="btn-reminder-toggle" onclick="toggleReminderQuick()" class="px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors"></button>
+                    <button onclick="openLogsModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
+                        Lịch sử
+                    </button>
+                    <button onclick="openMembersModal()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold transition-colors">
+                        Thành viên
+                    </button>
+                    <button onclick="openAssignModal()" class="px-3.5 py-1.5 rounded-xl bg-brand hover:opacity-95 text-white text-xs font-semibold shadow-sm transition-opacity">
+                        + Giao việc
+                    </button>
+                </div>
+
+                <!-- Công cụ cho Thành viên -->
+                <div id="member-toolbar" class="hidden flex flex-wrap items-center gap-2">
+                    <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer select-none">
+                        <div class="relative inline-flex items-center w-9 h-5">
+                            <input type="checkbox" id="toggle-only-mine" onchange="renderWorkspace()" class="sr-only">
+                            <div id="toggle-track" class="switch-track w-9 h-5 bg-slate-300 rounded-full"></div>
+                            <span id="toggle-knob" class="switch-knob absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow-sm"></span>
+                        </div>
+                        <span class="text-xs font-semibold text-slate-700">Việc của tôi</span>
+                    </label>
+                    <span id="member-nearest-due" class="hidden px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold"></span>
+                </div>
+            </div>
+
+            <!-- Thanh lọc nhanh cho Trưởng nhóm -->
+            <div id="leader-filter-bar" class="hidden flex flex-wrap items-center justify-between gap-2 px-0.5">
+                <div id="leader-filter-pills" class="flex flex-wrap items-center gap-1.5"></div>
+                <select id="leader-member-filter" onchange="renderWorkspace()" class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 outline-none focus:border-violet-500">
+                    <option value="all">Tất cả thành viên</option>
+                </select>
+            </div>
+
+            <!-- Thanh quan sát bài của bạn cùng cặp (cho Thành viên) -->
+            <div id="partner-bar" class="hidden bg-white border border-sky-200/90 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span id="partner-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
+                    <span id="partner-status-text" class="text-xs font-medium text-slate-700 truncate"></span>
+                </div>
+                <button id="partner-action-btn" onclick="openPeerCheck(this.dataset.tid)" class="hidden px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shrink-0 transition-colors">
+                    Duyệt bài ngay
+                </button>
+            </div>
+
+            <!-- Bảng Kanban 4 cột -->
+            <div id="workspace-kanban" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 items-start"></div>
+        </section>
+    </main>
+
+    <!-- ===================================================== -->
+    <!-- CÁC CỬA SỔ POP-UP (MODALS)                            -->
+    <!-- ===================================================== -->
+
+    <!-- 1. Tài khoản / Đăng nhập Gmail -->
+    <div id="modal-account" onclick="onBackdropClick(event,'modal-account')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Tài khoản</h3>
+                <button onclick="closeModal('modal-account')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+
+            <div class="space-y-2.5">
+                <button onclick="loginWithGoogle()" class="w-full py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center justify-center gap-2 transition-colors">
+                    <svg class="w-4 h-4" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/></svg>
+                    Tiếp tục với Gmail
+                </button>
+                <form onsubmit="loginWithEmail(event)" class="flex gap-1.5">
+                    <input id="auth-email-input" type="text" required placeholder="Nhập Gmail hoặc họ tên..." class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                    <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Vào</button>
+                </form>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3.5 space-y-2">
+                <div class="text-[11px] font-semibold text-slate-400">Hoặc chọn nhanh thành viên</div>
+                <div id="acc-member-grid" class="grid grid-cols-3 gap-1.5 max-h-[175px] overflow-y-auto"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Tạo nhóm mới & Lấy link mời -->
+    <div id="modal-create-room" onclick="onBackdropClick(event,'modal-create-room')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Tạo nhóm mới</h3>
+                <button onclick="closeModal('modal-create-room')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+
+            <form id="create-room-form" onsubmit="handleCreateRoom(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tên nhóm & Môn học</label>
+                    <input id="cr-name" type="text" required placeholder="VD: Nhóm 4 • Kinh tế chính trị" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Đề tài</label>
+                    <input id="cr-topic" type="text" required placeholder="VD: Phân tích quy luật giá trị..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Danh sách thành viên (cách nhau bởi dấu phẩy)</label>
+                    <textarea id="cr-members" rows="3" required class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">SV A, SV B, SV C, SV D, SV E, SV F</textarea>
+                    <p class="text-[11px] text-slate-400 mt-1">Người đầu tiên là Trưởng nhóm.</p>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand hover:opacity-95 text-white font-semibold shadow-sm transition-opacity">
+                    Tạo nhóm & Lấy link mời
+                </button>
+            </form>
+
+            <div id="create-room-success" class="hidden space-y-3 text-xs">
+                <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">
+                    Đã tạo nhóm. Gửi link bên dưới vào nhóm lớp để các bạn tham gia và nhận tên.
+                </div>
+                <div class="flex gap-1.5">
+                    <input id="cr-link-output" type="text" readonly class="flex-1 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 font-mono text-[11px]">
+                    <button onclick="copyCreatedLink()" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold shrink-0">Sao chép</button>
+                </div>
+                <button onclick="openCreatedRoom()" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold">
+                    Mở nhóm vừa tạo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Tham gia nhóm bằng mã / link -->
+    <div id="modal-join-room" onclick="onBackdropClick(event,'modal-join-room')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4 fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Tham gia nhóm</h3>
+                <button onclick="closeModal('modal-join-room')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <form onsubmit="handleJoinRoom(event)" class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Dán link mời hoặc mã nhóm</label>
+                    <input id="join-code-input" type="text" required placeholder="VD: r1 hoặc link nhóm..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand text-white font-semibold">Tham gia</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 4. Tiến độ thành viên & Nhận tên -->
+    <div id="modal-members" onclick="onBackdropClick(event,'modal-members')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">Thành viên & Tiến độ</h3>
+                    <p class="text-[11px] text-slate-500">Bấm "Nhận tên" để xác nhận vị trí của bạn, hoặc bấm tên để xem việc</p>
+                </div>
+                <button onclick="closeModal('modal-members')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <div id="members-list" class="p-4 space-y-2 overflow-y-auto flex-1"></div>
+        </div>
+    </div>
+
+    <!-- 5. Giao việc mới (Trưởng nhóm) -->
+    <div id="modal-assign" onclick="onBackdropClick(event,'modal-assign')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Giao việc mới</h3>
+                <button onclick="closeModal('modal-assign')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <form onsubmit="handleAssignTask(event)" class="p-5 space-y-3 overflow-y-auto text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Tên công việc</label>
+                    <input id="as-title" type="text" required placeholder="VD: Phân tích ý nghĩa phương pháp luận" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Người phụ trách</label>
+                        <select id="as-owner" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white outline-none focus:border-violet-600"></select>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Người duyệt chéo</label>
+                        <select id="as-reviewer" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white outline-none focus:border-violet-600"></select>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Hạn nháp lần 1</label>
+                        <input id="as-due1" type="text" required value="20:00 - 21/12" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Hạn nháp lần 2 (sau sửa)</label>
+                        <input id="as-due2" type="text" required value="20:00 - 22/12" class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                    </div>
+                </div>
+                <div class="space-y-2 pt-1">
+                    <div class="flex items-center justify-between">
+                        <label class="font-semibold text-slate-700">Tiêu chí bắt buộc khi nộp</label>
+                        <button type="button" onclick="addAssignCriterion()" class="text-violet-700 font-semibold hover:underline">+ Thêm dòng</button>
+                    </div>
+                    <div id="as-criteria-list" class="space-y-1.5"></div>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand hover:opacity-95 text-white font-semibold shadow-sm transition-opacity">
+                    Tạo và giao việc
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- 6. Nộp bài & Tự kiểm tra (Self-check khóa nút) -->
+    <div id="modal-selfcheck" onclick="onBackdropClick(event,'modal-selfcheck')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-5 py-4 bg-brand text-white flex items-center justify-between">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold">Nộp bài & Tự kiểm tra</h3>
+                    <p id="sc-task-meta" class="text-[11px] text-white/85 truncate mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('modal-selfcheck')" class="text-white/80 hover:text-white font-bold text-sm px-1">✕</button>
+            </div>
+            <div class="p-5 space-y-4 overflow-y-auto text-xs">
+                <div class="space-y-2">
+                    <label class="block font-semibold text-slate-800">1. Đính kèm tệp hoặc dán link bài làm</label>
+                    <div class="flex items-center gap-2">
+                        <label class="px-3 py-2 rounded-xl border border-slate-200 hover:border-violet-400 bg-slate-50 text-slate-700 font-semibold cursor-pointer shrink-0 transition-colors">
+                            Chọn tệp
+                            <input id="sc-file-input" type="file" onchange="onSelfCheckFileChange(event)" class="hidden">
+                        </label>
+                        <span id="sc-file-name" class="text-slate-500 truncate">Chưa chọn tệp</span>
+                    </div>
+                    <input id="sc-link-input" type="text" oninput="updateSelfCheckState()" placeholder="Hoặc dán link Google Docs / Slides..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block font-semibold text-slate-800">2. Rà soát tiêu chí trước khi nộp</label>
+                    <div id="sc-checklist" class="space-y-2"></div>
+                </div>
+
+                <div class="space-y-2 pt-1">
+                    <p id="sc-hint" class="text-[11px] font-medium"></p>
+                    <div class="flex gap-2">
+                        <button id="sc-submit-btn" type="button" onclick="submitSelfCheck()" disabled class="flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-semibold cursor-not-allowed transition-all">
+                            🔒 Gửi kiểm tra chéo
+                        </button>
+                        <button type="button" onclick="closeModal('modal-selfcheck')" class="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold">
+                            Hủy
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Kiểm tra chéo chia đôi màn hình (Peer-check) -->
+    <div id="modal-peercheck" onclick="onBackdropClick(event,'modal-peercheck')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <div class="min-w-0">
+                    <h3 class="text-sm font-extrabold text-slate-900">Kiểm tra chéo</h3>
+                    <p id="pc-meta" class="text-xs text-slate-500 truncate mt-0.5"></p>
+                </div>
+                <button onclick="closeModal('modal-peercheck')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-slate-200 overflow-y-auto flex-1">
+                <!-- Trái: Xem trực tiếp bản nháp -->
+                <div class="p-5 bg-slate-50 space-y-3 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-700">Bản nháp bài nộp</span>
+                        <span id="pc-file-badge" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-medium text-sky-700 truncate max-w-[210px]"></span>
+                    </div>
+                    <div id="pc-preview-box" class="bg-white border border-slate-200 rounded-xl p-4 space-y-2.5 text-slate-700 leading-relaxed shadow-sm min-h-[220px]"></div>
+                </div>
+
+                <!-- Phải: Đối chiếu tiêu chí & Feedback -->
+                <div class="p-5 space-y-4 text-xs flex flex-col justify-between">
+                    <div class="space-y-4">
+                        <div class="space-y-2">
+                            <div class="font-bold text-slate-700">Đối chiếu tiêu chí</div>
+                            <div id="pc-criteria-list" class="space-y-1.5"></div>
+                        </div>
+                        <div class="space-y-1.5">
+                            <label class="block font-bold text-slate-700">Góp ý / Ghi chú sửa lỗi</label>
+                            <textarea id="pc-feedback" rows="4" placeholder="Ghi rõ mục cần bổ sung hoặc nhận xét..." class="w-full px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none"></textarea>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5 pt-2">
+                        <button onclick="submitPeerCheck('approve')" class="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors">
+                            ✓ Đạt (Chốt bài)
+                        </button>
+                        <button onclick="submitPeerCheck('revise')" class="py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold transition-colors">
+                            Cần sửa
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. Chi tiết công việc -->
+    <div id="modal-detail" onclick="onBackdropClick(event,'modal-detail')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-2">
+                <h3 id="dt-title" class="text-sm font-extrabold text-slate-900 truncate"></h3>
+                <button onclick="closeModal('modal-detail')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <div id="dt-body" class="p-5 space-y-4 overflow-y-auto text-xs"></div>
+        </div>
+    </div>
+
+    <!-- 9. Lịch sử duyệt bài & Nhắc hạn -->
+    <div id="modal-logs" onclick="onBackdropClick(event,'modal-logs')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden fade-in">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Lịch sử duyệt bài</h3>
+                <button onclick="closeModal('modal-logs')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 space-y-2">
+                <label class="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer">
+                    <span>Nhắc trước hạn 24 giờ</span>
+                    <input id="rem-24h" type="checkbox" checked onchange="saveReminders()" class="w-4 h-4 accent-violet-700 rounded">
+                </label>
+                <label class="flex items-center justify-between text-xs font-medium text-slate-700 cursor-pointer">
+                    <span>Nhắc trước hạn 6 giờ</span>
+                    <input id="rem-6h" type="checkbox" checked onchange="saveReminders()" class="w-4 h-4 accent-sky-600 rounded">
+                </label>
+            </div>
+            <div id="logs-list" class="p-4 space-y-2 overflow-y-auto flex-1 text-xs"></div>
+        </div>
+    </div>
+
+    <!-- 10. Thông báo hạn nộp -->
+    <div id="modal-notif" onclick="onBackdropClick(event,'modal-notif')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3 fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Thông báo</h3>
+                <button onclick="closeModal('modal-notif')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <div id="notif-list" class="space-y-2 max-h-[300px] overflow-y-auto text-xs"></div>
+        </div>
+    </div>
+
+    <!-- 11. Tài liệu mẫu -->
+    <div id="modal-docs" onclick="onBackdropClick(event,'modal-docs')" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4 fade-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-sm font-extrabold text-slate-900">Tài liệu mẫu</h3>
+                <button onclick="closeModal('modal-docs')" class="text-slate-400 hover:text-slate-700 font-bold text-sm px-1">✕</button>
+            </div>
+            <div class="space-y-2.5 text-xs">
+                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-slate-800">Khung Slide mẫu chuẩn</div>
+                        <div class="text-slate-500 mt-0.5">Phông Inter/Arial, cỡ chữ tiêu đề 28pt, nội dung 18pt</div>
+                    </div>
+                    <button onclick="downloadTemplate('Khung_Slide_Chuan_UNITEE.txt', 'QUY DINH SLIDE MAU\\n- Phong chu: Inter hoac Arial\\n- Tieu de: 28pt in dam\\n- Noi dung: 18pt, toi da 5 dong/slide\\n- Mau chu dao: Tim (#6D28D9) va Xanh duong (#0284C7)')" class="px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold shrink-0">
+                        Tải về
+                    </button>
+                </div>
+                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-slate-800">Quy định trích dẫn nguồn</div>
+                        <div class="text-slate-500 mt-0.5">Ghi rõ giáo trình, số trang hoặc đường link chính thống</div>
+                    </div>
+                    <button onclick="downloadTemplate('Quy_dinh_trich_dan.txt', 'QUY DINH TRICH DAN\\n1. Giao trinh Triet hoc Mac - Lenin (2021), NXB Chinh tri Quoc gia Su that, trang ...\\n2. Bai bao khoa hoc / Van ban chinh thong: Tac gia (Nam), Ten bai, Nguon.')" class="px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold shrink-0">
+                        Tải về
+                    </button>
+                </div>
+                <div class="p-3 rounded-xl border border-slate-200 flex items-center justify-between gap-3">
+                    <div>
+                        <div class="font-bold text-slate-800">Checklist tự rà soát</div>
+                        <div class="text-slate-500 mt-0.5">3 tiêu chí tối thiểu trước khi gửi kiểm tra chéo</div>
+                    </div>
+                    <button onclick="downloadTemplate('Checklist_tu_ra_soat.txt', 'CHECKLIST TU RA SOAT\\n[ ] Du so y chinh theo dan y\\n[ ] Co nguon trich dan day du\\n[ ] Dung khung slide mau (phong chu, co chu, bo cuc)')" class="px-3 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 font-semibold shrink-0">
+                        Tải về
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Thông báo nổi (Toast) -->
+    <div id="toast-box" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-xl"></div>
+
+    <!-- ===================================================== -->
+    <!-- TOÀN BỘ LOGIC ỨNG DỤNG (CHẠY ĐỒNG BỘ, KHÔNG LỖI)      -->
+    <!-- ===================================================== -->
+    <script>
+        // =====================================================
+        // 1. TIỆN ÍCH AN TOÀN (STORAGE, ESCAPE, TOAST, MODAL)
+        // =====================================================
+        const STORAGE_KEY = 'unitee_app_state_v4';
+
+        function storageGet(key) {
+            try { return window.localStorage.getItem(key); } catch (e) { return null; }
+        }
+
+        function storageSet(key, val) {
+            try { window.localStorage.setItem(key, val); } catch (e) { /* Bỏ qua nếu iframe chặn storage */ }
+        }
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        let toastTimer = null;
+        function toast(msg) {
+            const box = document.getElementById('toast-box');
+            if (!box) return;
+            box.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(function () {
+                box.classList.add('hidden');
+            }, 2600);
+        }
+
+        function openModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+        }
+
+        function closeAllModals() {
+            document.querySelectorAll('[id^="modal-"]').forEach(function (m) {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            });
+        }
+
+        function onBackdropClick(event, id) {
+            if (event.target && event.target.id === id) {
+                closeModal(id);
+            }
+        }
+
+        function copyTextSafe(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+            } catch (e) {
+                // Fallback nếu không copy được
+            }
+            document.body.removeChild(ta);
+        }
+
+        // =====================================================
+        // 2. DỮ LIỆU MẶC ĐỊNH (ĐỦ 15 THÀNH VIÊN & 15 ĐẦU VIỆC)
+        // =====================================================
+        function createDefaultState() {
+            const members15 = [
+                'SV A', 'SV B', 'SV C', 'SV D', 'SV E',
+                'SV F', 'SV G', 'SV H', 'SV I', 'SV J',
+                'SV K', 'SV L', 'SV M', 'SV N', 'SV O'
+            ].map(function (name, idx) {
+                return {
+                    name: name,
+                    role: idx === 0 ? 'Nhóm trưởng' : 'Thành viên',
+                    claimedBy: idx === 0 ? 'SV A' : ''
+                };
+            });
+
+            const stdCriteria = [
+                'Đủ số ý chính theo dàn ý',
+                'Có nguồn trích dẫn đầy đủ',
+                'Đúng khung slide mẫu (phông chữ, bố cục)'
+            ];
+
+            return {
+                rooms: [
+                    {
+                        id: 'r1',
+                        name: 'Nhóm 1 • Triết học Mác - Lênin',
+                        topic: 'Trình bày nội dung 2 nguyên lý của Phép biện chứng duy vật, ý nghĩa phương pháp luận và lấy ví dụ minh họa',
+                        remind24h: true,
+                        remind6h: true,
+                        members: members15
+                    },
+                    {
+                        id: 'r2',
+                        name: 'Nhóm 3 • Tâm lý học giáo dục',
+                        topic: 'Nghiên cứu phương pháp tạo động lực học tập cho học sinh trung học',
+                        remind24h: true,
+                        remind6h: true,
+                        members: [
+                            { name: 'SV A', role: 'Nhóm trưởng', claimedBy: 'SV A' },
+                            { name: 'SV B', role: 'Thành viên', claimedBy: 'SV B' },
+                            { name: 'SV C', role: 'Thành viên', claimedBy: '' },
+                            { name: 'SV D', role: 'Thành viên', claimedBy: '' }
+                        ]
+                    },
+                    {
+                        id: 'r3',
+                        name: 'Nhóm 2 • Lý luận dạy học',
+                        topic: 'Thiết kế giáo án tích hợp chủ đề bảo vệ môi trường',
+                        remind24h: true,
+                        remind6h: false,
+                        members: [
+                            { name: 'SV A', role: 'Nhóm trưởng', claimedBy: 'SV A' },
+                            { name: 'SV B', role: 'Thành viên', claimedBy: '' },
+                            { name: 'SV C', role: 'Thành viên', claimedBy: '' }
+                        ]
+                    }
+                ],
+                tasks: [
+                    // --- CẦN LÀM (3) ---
+                    {
+                        id: 't1', roomId: 'r1', title: 'Ví dụ minh họa liên hệ phổ biến',
+                        owner: 'SV G', reviewer: 'SV H', status: 'todo',
+                        due1: '20:00 - 21/12', due2: '20:00 - 22/12',
+                        deadlineLabel: 'Hạn 21/12', urgency: 'ok',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't2', roomId: 'r1', title: 'Khái niệm & tính chất mối liên hệ',
+                        owner: 'SV M', reviewer: 'SV N', status: 'todo',
+                        due1: '20:00 - 21/12', due2: '20:00 - 22/12',
+                        deadlineLabel: 'Hạn 21/12', urgency: 'ok',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't3', roomId: 'r1', title: 'Chuẩn bị câu hỏi phản biện',
+                        owner: 'SV O', reviewer: 'SV A', status: 'todo',
+                        due1: '20:00 - 22/12', due2: '12:00 - 23/12',
+                        deadlineLabel: 'Hạn 22/12', urgency: 'ok',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    // --- ĐANG LÀM (5) ---
+                    {
+                        id: 't4', roomId: 'r1', title: 'Nguyên lý mối liên hệ phổ biến',
+                        owner: 'SV B', reviewer: 'SV C', status: 'doing',
+                        due1: '20:00 - 20/12', due2: '20:00 - 21/12',
+                        deadlineLabel: 'Còn 18h', urgency: 'soon',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't5', roomId: 'r1', title: 'Làm slide nội dung phần 1',
+                        owner: 'SV H', reviewer: 'SV G', status: 'doing',
+                        due1: '18:00 - 20/12', due2: '18:00 - 21/12',
+                        deadlineLabel: 'Còn 12h', urgency: 'soon',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't6', roomId: 'r1', title: 'Ví dụ thực tiễn đổi mới giáo dục',
+                        owner: 'SV J', reviewer: 'SV K', status: 'doing',
+                        due1: '20:00 - 19/12', due2: '20:00 - 20/12',
+                        deadlineLabel: 'Quá hạn 3h', urgency: 'overdue',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't7', roomId: 'r1', title: 'Sơ đồ tư duy 2 nguyên lý',
+                        owner: 'SV N', reviewer: 'SV M', status: 'doing',
+                        due1: '22:00 - 20/12', due2: '22:00 - 21/12',
+                        deadlineLabel: 'Còn 20h', urgency: 'soon',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't8', roomId: 'r1', title: 'Bổ sung ví dụ quan điểm toàn diện',
+                        owner: 'SV D', reviewer: 'SV E', status: 'doing',
+                        due1: '19:00 - 19/12', due2: '20:00 - 20/12',
+                        deadlineLabel: 'Còn 15h', urgency: 'soon',
+                        criteria: stdCriteria.slice(), sub: null,
+                        feedback: 'Thiếu ví dụ thực tiễn cho ý 2 (SV E trả bài)', leaderNote: ''
+                    },
+                    // --- CHỜ KIỂM TRA CHÉO (4) ---
+                    {
+                        id: 't9', roomId: 'r1', title: 'Nguyên lý về sự phát triển',
+                        owner: 'SV C', reviewer: 'SV B', status: 'review',
+                        due1: '20:00 - 19/12', due2: '20:00 - 20/12',
+                        deadlineLabel: 'Chờ SV B duyệt', urgency: 'ok',
+                        criteria: stdCriteria.slice(),
+                        sub: {
+                            fileName: 'Ban_nhap_Nguyen_ly_phat_trien.pdf',
+                            link: 'https://docs.google.com/presentation/d/unitee-svc-draft',
+                            previewText: 'I. Khái niệm phát triển: Khuynh hướng vận động đi lên từ thấp đến cao, từ kém hoàn thiện đến hoàn thiện hơn.\n\nII. Tính chất của sự phát triển:\n1. Tính khách quan (nguồn gốc nằm ngay trong mâu thuẫn nội tại của sự vật).\n2. Tính phổ biến (diễn ra ở tự nhiên, xã hội và tư duy).\n3. Tính đa dạng, phong phú.\n\nIII. Nguồn tham khảo: Giáo trình Triết học Mác - Lênin (2021), tr. 196–203.'
+                        },
+                        feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't10', roomId: 'r1', title: 'Ý nghĩa phương pháp luận',
+                        owner: 'SV E', reviewer: 'SV D', status: 'review',
+                        due1: '20:00 - 19/12', due2: '20:00 - 20/12',
+                        deadlineLabel: 'Chờ SV D duyệt', urgency: 'ok',
+                        criteria: stdCriteria.slice(),
+                        sub: {
+                            fileName: 'Y_nghia_phuong_phap_luan.docx',
+                            link: '',
+                            previewText: '1. Quan điểm toàn diện: Khi xem xét sự vật phải đặt trong nhiều mối liên hệ, tránh phiến diện.\n2. Quan điểm lịch sử - cụ thể: Gắn với điều kiện không gian, thời gian cụ thể.\n3. Quan điểm phát triển: Nhìn thấy xu hướng vận động tương lai, tránh bảo thủ trì trệ.'
+                        },
+                        feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't11', roomId: 'r1', title: 'Phần thực tiễn & liên hệ sinh viên',
+                        owner: 'SV F', reviewer: 'SV I', status: 'review',
+                        due1: '18:00 - 19/12', due2: '18:00 - 20/12',
+                        deadlineLabel: 'Quá hạn 2h', urgency: 'overdue',
+                        criteria: stdCriteria.slice(),
+                        sub: {
+                            fileName: 'Lien_he_thuc_tien_SV.pdf',
+                            link: '',
+                            previewText: 'Liên hệ sinh viên năm nhất:\n- Chủ động xây dựng lộ trình học tập từng kỳ thay vì học đối phó sát thi.\n- Nhìn nhận khó khăn khi làm việc nhóm đông người như động lực hoàn thiện kỹ năng hợp tác.'
+                        },
+                        feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't12', roomId: 'r1', title: 'Thiết kế slide tổng kết',
+                        owner: 'SV I', reviewer: 'SV F', status: 'review',
+                        due1: '20:00 - 20/12', due2: '20:00 - 21/12',
+                        deadlineLabel: 'Chờ SV F duyệt', urgency: 'ok',
+                        criteria: stdCriteria.slice(),
+                        sub: {
+                            fileName: 'Slide_tong_ket_nhom1.pptx',
+                            link: 'https://docs.google.com/presentation/d/unitee-slide-final',
+                            previewText: 'Slide 12: Tóm tắt 2 nguyên lý cốt lõi.\nSlide 13: Bài học vận dụng trong học tập đại học.\nSlide 14: Danh mục tài liệu tham khảo (chuẩn APA).'
+                        },
+                        feedback: '', leaderNote: ''
+                    },
+                    // --- ĐÃ CHỐT (3) ---
+                    {
+                        id: 't13', roomId: 'r1', title: 'Lời mở đầu & Đặt vấn đề',
+                        owner: 'SV B', reviewer: 'SV C', status: 'done',
+                        due1: '20:00 - 18/12', due2: '20:00 - 19/12',
+                        deadlineLabel: 'Đã duyệt', urgency: 'done',
+                        criteria: stdCriteria.slice(),
+                        sub: {
+                            fileName: 'Mo_dau_dat_van_de.docx',
+                            link: '',
+                            previewText: 'Nêu lý do chọn đề tài, phạm vi nghiên cứu và bố cục 3 phần của bài thuyết trình.'
+                        },
+                        feedback: 'Rõ ràng, đúng trọng tâm.', leaderNote: 'Đã rà soát, đưa vào bản cuối.'
+                    },
+                    {
+                        id: 't14', roomId: 'r1', title: 'Tổng hợp tài liệu tham khảo',
+                        owner: 'SV K', reviewer: 'SV L', status: 'done',
+                        due1: '20:00 - 18/12', due2: '20:00 - 19/12',
+                        deadlineLabel: 'Đã duyệt', urgency: 'done',
+                        criteria: stdCriteria.slice(),
+                        sub: {
+                            fileName: 'Tai_lieu_tham_khao.pdf',
+                            link: '',
+                            previewText: 'Tổng hợp 6 nguồn giáo trình và tài liệu tham khảo chính thống.'
+                        },
+                        feedback: 'Đủ nguồn, đúng định dạng.', leaderNote: ''
+                    },
+                    {
+                        id: 't15', roomId: 'r1', title: 'Thống nhất khung slide mẫu',
+                        owner: 'SV L', reviewer: 'SV A', status: 'done',
+                        due1: '20:00 - 17/12', due2: '20:00 - 18/12',
+                        deadlineLabel: 'Đã duyệt', urgency: 'done',
+                        criteria: stdCriteria.slice(),
+                        sub: {
+                            fileName: 'Khung_slide_mau_nhom1.pptx',
+                            link: '',
+                            previewText: 'Đã thiết lập phông chữ Inter, cỡ chữ tiêu đề 28pt, nội dung 18pt cho cả nhóm dùng chung.'
+                        },
+                        feedback: 'Đồng bộ tốt.', leaderNote: 'Đã ghim vào mục Tài liệu.'
+                    },
+                    // --- CÔNG VIỆC MẪU PHÒNG 2 ---
+                    {
+                        id: 't21', roomId: 'r2', title: 'Khảo sát động lực học sinh THPT',
+                        owner: 'SV B', reviewer: 'SV C', status: 'done',
+                        due1: '20/12', due2: '21/12', deadlineLabel: 'Đã duyệt', urgency: 'done',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    },
+                    {
+                        id: 't22', roomId: 'r2', title: 'Phân tích số liệu khảo sát',
+                        owner: 'SV C', reviewer: 'SV B', status: 'doing',
+                        due1: '21/12', due2: '22/12', deadlineLabel: 'Còn 20h', urgency: 'soon',
+                        criteria: stdCriteria.slice(), sub: null, feedback: '', leaderNote: ''
+                    }
+                ],
+                logs: [
+                    { roomId: 'r1', time: 'Hôm nay, 09:15', text: 'SV C nộp bản nháp "Nguyên lý về sự phát triển" → Chờ SV B kiểm tra chéo.' },
+                    { roomId: 'r1', time: 'Hôm nay, 08:40', text: 'SV D gửi bài → SV E phản hồi: "Thiếu ví dụ thực tiễn cho ý 2" (Đang sửa lại).' },
+                    { roomId: 'r1', time: 'Hôm qua, 21:10', text: 'SV B gửi "Lời mở đầu & Đặt vấn đề" → SV C duyệt Đạt.' }
+                ]
+            };
+        }
+
+        // =====================================================
+        // 3. TRẠNG THÁI ỨNG DỤNG
+        // =====================================================
+        let state = (function loadState() {
+            const raw = storageGet(STORAGE_KEY);
+            if (raw) {
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && Array.isArray(parsed.rooms) && Array.isArray(parsed.tasks)) {
+                        return parsed;
+                    }
+                } catch (e) { /* Dùng dữ liệu mặc định */ }
+            }
+            return createDefaultState();
+        })();
+
+        function saveState() {
+            storageSet(STORAGE_KEY, JSON.stringify(state));
+        }
+
+        let currentView = 'home'; // 'home' | 'overview' | 'workspace'
+        let activeRoomId = state.rooms[0] ? state.rooms[0].id : 'r1';
+        let currentAccount = 'SV A';
+        let currentUser = { name: '', email: '' };
+        let overviewStepFilter = null; // null | 'todo' | 'doing' | 'review' | 'done'
+        let leaderFilter = 'all'; // 'all' | 'overdue' | 'soon' | 'review'
+        let draggedTaskId = null;
+
+        // Trạng thái tạm cho các modal
+        let assignCriteria = [
+            'Đủ số ý chính theo dàn ý',
+            'Có nguồn trích dẫn đầy đủ',
+            'Đúng khung slide mẫu (phông chữ, bố cục)'
+        ];
+        let activeSelfCheckTaskId = null;
+        let selectedSelfCheckFile = '';
+        let activePeerCheckTaskId = null;
+        let createdRoomIdTemp = null;
+
+        // =====================================================
+        // 4. ĐIỀU HƯỚNG 3 MÀN HÌNH
+        // =====================================================
+        function getActiveRoom() {
+            return state.rooms.find(function (r) { return r.id === activeRoomId; }) || state.rooms[0];
+        }
+
+        function isLeaderAccount(acc, room) {
+            if (!room) return acc === 'SV A';
+            const found = (room.members || []).find(function (m) { return m.name === acc; });
+            return found ? found.role === 'Nhóm trưởng' : acc === 'SV A';
+        }
+
+        function accountLabel(acc) {
+            const room = getActiveRoom();
+            return isLeaderAccount(acc, room) ? acc + ' (Trưởng nhóm)' : acc;
+        }
+
+        function goHome() {
+            currentView = 'home';
+            overviewStepFilter = null;
+            render();
+        }
+
+        function openOverview(roomId) {
+            if (roomId) activeRoomId = roomId;
+            currentView = 'overview';
+            overviewStepFilter = null;
+            render();
+        }
+
+        function openWorkspace(acc) {
+            const room = getActiveRoom();
+            if (acc) currentAccount = acc;
+            currentView = 'workspace';
+            leaderFilter = 'all';
+            const memberSel = document.getElementById('leader-member-filter');
+            if (memberSel) memberSel.value = 'all';
+            const chk = document.getElementById('toggle-only-mine');
+            if (chk) chk.checked = !isLeaderAccount(currentAccount, room);
+            render();
+        }
+
+        function selectAccount(acc) {
+            closeModal('modal-account');
+            openWorkspace(acc);
+        }
+
+        // =====================================================
+        // 5. ĐĂNG NHẬP & QUẢN LÝ PHÒNG
+        // =====================================================
+        function loginWithGoogle() {
+            currentUser.name = 'SV B';
+            currentUser.email = 'svb@vnu.edu.vn';
+            closeModal('modal-account');
+            if (currentView === 'home') openOverview(activeRoomId);
+            else render();
+            openMembersModal();
+            toast('Đã đăng nhập Gmail. Chọn tên của bạn trong danh sách.');
+        }
+
+        function loginWithEmail(event) {
+            event.preventDefault();
+            const inp = document.getElementById('auth-email-input');
+            const val = inp ? inp.value.trim() : '';
+            if (!val) return;
+            currentUser.name = val.indexOf('@') > -1 ? val.split('@')[0] : val;
+            currentUser.email = val;
+            inp.value = '';
+            closeModal('modal-account');
+            render();
+            toast('Đã đăng nhập: ' + currentUser.name);
+        }
+
+        function openCreateRoomModal() {
+            document.getElementById('create-room-form').classList.remove('hidden');
+            document.getElementById('create-room-success').classList.add('hidden');
+            document.getElementById('cr-name').value = '';
+            document.getElementById('cr-topic').value = '';
+            openModal('modal-create-room');
+        }
+
+        function handleCreateRoom(event) {
+            event.preventDefault();
+            const name = document.getElementById('cr-name').value.trim();
+            const topic = document.getElementById('cr-topic').value.trim();
+            const rawMembers = document.getElementById('cr-members').value.trim();
+            if (!name || !topic) return;
+
+            const names = rawMembers.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+            if (!names.length) names.push('SV A', 'SV B', 'SV C');
+
+            const newId = 'r' + Date.now().toString().slice(-4);
+            const newRoom = {
+                id: newId,
+                name: name,
+                topic: topic,
+                remind24h: true,
+                remind6h: true,
+                members: names.map(function (n, i) {
+                    return { name: n, role: i === 0 ? 'Nhóm trưởng' : 'Thành viên', claimedBy: i === 0 ? n : '' };
+                })
+            };
+
+            state.rooms.unshift(newRoom);
+            saveState();
+            createdRoomIdTemp = newId;
+
+            const inviteLink = window.location.origin + window.location.pathname + '?room=' + newId;
+            document.getElementById('cr-link-output').value = inviteLink;
+            document.getElementById('create-room-form').classList.add('hidden');
+            document.getElementById('create-room-success').classList.remove('hidden');
+            render();
+        }
+
+        function copyCreatedLink() {
+            const val = document.getElementById('cr-link-output').value;
+            copyTextSafe(val);
+            toast('Đã sao chép link mời');
+        }
+
+        function openCreatedRoom() {
+            closeModal('modal-create-room');
+            if (createdRoomIdTemp) openOverview(createdRoomIdTemp);
+        }
+
+        function copyRoomLink() {
+            const link = window.location.origin + window.location.pathname + '?room=' + activeRoomId;
+            copyTextSafe(link);
+            toast('Đã sao chép link mời nhóm (' + activeRoomId + ')');
+        }
+
+        function openJoinModal() {
+            document.getElementById('join-code-input').value = '';
+            openModal('modal-join-room');
+        }
+
+        function handleJoinRoom(event) {
+            event.preventDefault();
+            const raw = document.getElementById('join-code-input').value.trim();
+            if (!raw) return;
+            let code = raw;
+            if (raw.indexOf('room=') > -1) {
+                code = raw.split('room=')[1].split('&')[0];
+            }
+            const found = state.rooms.find(function (r) { return r.id.toLowerCase() === code.toLowerCase(); });
+            closeModal('modal-join-room');
+            if (found) {
+                openOverview(found.id);
+                openMembersModal();
+                toast('Đã vào ' + found.name);
+            } else {
+                openOverview(state.rooms[0].id);
+                openMembersModal();
+                toast('Đã mở nhóm mặc định. Hãy nhận tên của bạn.');
+            }
+        }
+
+        // =====================================================
+        // 6. THÀNH VIÊN & TIẾN ĐỘ
+        // =====================================================
+        function openMembersModal() {
+            const room = getActiveRoom();
+            const rt = state.tasks.filter(function (t) { return t.roomId === room.id; });
+            const el = document.getElementById('members-list');
+
+            el.innerHTML = (room.members || []).map(function (m, idx) {
+                const mt = rt.filter(function (t) { return t.owner === m.name; });
+                const done = mt.filter(function (t) { return t.status === 'done'; }).length;
+                const pct = mt.length ? Math.round((done / mt.length) * 100) : (m.role === 'Nhóm trưởng' ? 100 : 0);
+                const claimed = Boolean(m.claimedBy);
+
+                return `
+                    <div class="p-3 rounded-xl border ${claimed ? 'border-violet-200 bg-violet-50/40' : 'border-slate-200 bg-white'} flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1 cursor-pointer" onclick="closeModal('modal-members'); openWorkspace('${escapeHtml(m.name)}')">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-slate-900 hover:text-violet-700">${escapeHtml(m.name)}</span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${m.role === 'Nhóm trưởng' ? 'bg-violet-100 text-violet-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(m.role)}</span>
+                                <span class="text-[11px] text-slate-400">${done}/${mt.length} việc</span>
+                            </div>
+                            <div class="mt-1.5 flex items-center gap-2">
+                                <div class="flex-1 h-1.5 bg-slate-200/80 rounded-full overflow-hidden">
+                                    <div class="h-full bg-brand rounded-full" style="width:${pct}%"></div>
+                                </div>
+                                <span class="text-[10px] font-bold text-slate-500 w-8 text-right">${pct}%</span>
+                            </div>
+                        </div>
+                        <button onclick="claimMember(${idx})" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shrink-0 transition-colors ${claimed ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 hover:bg-violet-600 text-slate-700 hover:text-white'}">
+                            ${claimed ? '✓ ' + escapeHtml(m.claimedBy) : 'Nhận tên'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            openModal('modal-members');
+        }
+
+        function claimMember(idx) {
+            const room = getActiveRoom();
+            const m = room.members[idx];
+            if (!m) return;
+            const myName = currentUser.name || m.name;
+            m.claimedBy = m.claimedBy ? '' : myName;
+            saveState();
+            openMembersModal();
+            if (m.claimedBy) toast('Đã nhận tên ' + m.name);
+        }
+
+        // =====================================================
+        // 7. GIAO VIỆC MỚI (CHECKLIST TÙY CHỈNH)
+        // =====================================================
+        function openAssignModal() {
+            const room = getActiveRoom();
+            const opts = (room.members || []).map(function (m) {
+                return `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}${m.role === 'Nhóm trưởng' ? ' (Trưởng nhóm)' : ''}</option>`;
+            }).join('');
+
+            document.getElementById('as-owner').innerHTML = opts;
+            document.getElementById('as-reviewer').innerHTML = opts;
+            if (room.members.length > 1) document.getElementById('as-owner').value = room.members[1].name;
+            if (room.members.length > 2) document.getElementById('as-reviewer').value = room.members[2].name;
+            document.getElementById('as-title').value = '';
+
+            assignCriteria = [
+                'Đủ số ý chính theo dàn ý',
+                'Có nguồn trích dẫn đầy đủ',
+                'Đúng khung slide mẫu (phông chữ, bố cục)'
+            ];
+            renderAssignCriteria();
+            openModal('modal-assign');
+        }
+
+        function renderAssignCriteria() {
+            const el = document.getElementById('as-criteria-list');
+            el.innerHTML = assignCriteria.map(function (c, i) {
+                return `
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" value="${escapeHtml(c)}" oninput="updateAssignCriterion(${i}, this.value)" class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-violet-600 outline-none text-xs">
+                        <button type="button" onclick="removeAssignCriterion(${i})" class="px-2 py-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 font-bold">✕</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateAssignCriterion(idx, val) {
+            assignCriteria[idx] = val;
+        }
+
+        function addAssignCriterion() {
+            assignCriteria.push('');
+            renderAssignCriteria();
+        }
+
+        function removeAssignCriterion(idx) {
+            if (assignCriteria.length <= 1) {
+                toast('Cần giữ lại ít nhất 1 tiêu chí');
+                return;
+            }
+            assignCriteria.splice(idx, 1);
+            renderAssignCriteria();
+        }
+
+        function handleAssignTask(event) {
+            event.preventDefault();
+            const title = document.getElementById('as-title').value.trim();
+            const owner = document.getElementById('as-owner').value;
+            const reviewer = document.getElementById('as-reviewer').value;
+            const due1 = document.getElementById('as-due1').value.trim();
+            const due2 = document.getElementById('as-due2').value.trim();
+            const cleanCriteria = assignCriteria.map(function (s) { return s.trim(); }).filter(Boolean);
+
+            if (!title) return;
+            if (owner === reviewer) {
+                toast('Người duyệt chéo cần khác người phụ trách');
+                return;
+            }
+
+            const newTask = {
+                id: 't' + Date.now(),
+                roomId: activeRoomId,
+                title: title,
+                owner: owner,
+                reviewer: reviewer,
+                status: 'todo',
+                due1: due1,
+                due2: due2,
+                deadlineLabel: 'Hạn ' + (due1.split('-')[1] || due1).trim(),
+                urgency: 'ok',
+                criteria: cleanCriteria.length ? cleanCriteria : ['Đủ ý chính theo yêu cầu'],
+                sub: null,
+                feedback: '',
+                leaderNote: ''
+            };
+
+            state.tasks.unshift(newTask);
+            state.logs.unshift({
+                roomId: activeRoomId,
+                time: 'Vừa xong',
+                text: currentAccount + ' giao "' + title + '" cho ' + owner + ' (duyệt chéo: ' + reviewer + ').'
+            });
+            saveState();
+            closeModal('modal-assign');
+            render();
+            toast('Đã giao việc cho ' + owner);
+        }
+
+        // =====================================================
+        // 8. NỘP BÀI & TỰ KIỂM TRA (KHÓA NÚT GỬI)
+        // =====================================================
+        function openSelfCheck(taskId) {
+            const task = state.tasks.find(function (t) { return t.id === taskId; });
+            if (!task) return;
+            activeSelfCheckTaskId = taskId;
+            selectedSelfCheckFile = task.sub && task.sub.fileName ? task.sub.fileName : '';
+
+            document.getElementById('sc-task-meta').textContent = task.title + ' · Duyệt chéo: ' + task.reviewer;
+            document.getElementById('sc-file-name').textContent = selectedSelfCheckFile || 'Chưa chọn tệp';
+            document.getElementById('sc-link-input').value = task.sub && task.sub.link ? task.sub.link : '';
+
+            const listEl = document.getElementById('sc-checklist');
+            listEl.innerHTML = (task.criteria || []).map(function (c, i) {
+                return `
+                    <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:border-violet-300 cursor-pointer transition-colors">
+                        <input type="checkbox" class="sc-chk mt-0.5 w-4 h-4 accent-violet-700 rounded shrink-0" onchange="updateSelfCheckState()">
+                        <span class="text-slate-700 leading-snug">${escapeHtml(c)}</span>
+                    </label>
+                `;
+            }).join('');
+
+            updateSelfCheckState();
+            openModal('modal-selfcheck');
+        }
+
+        function onSelfCheckFileChange(event) {
+            const file = event.target.files && event.target.files[0];
+            selectedSelfCheckFile = file ? file.name : '';
+            document.getElementById('sc-file-name').textContent = selectedSelfCheckFile || 'Chưa chọn tệp';
+            updateSelfCheckState();
+        }
+
+        function updateSelfCheckState() {
+            const link = document.getElementById('sc-link-input').value.trim();
+            const hasAttach = Boolean(selectedSelfCheckFile || link);
+            const chks = Array.from(document.querySelectorAll('.sc-chk'));
+            const allChecked = chks.length > 0 && chks.every(function (c) { return c.checked; });
+
+            const btn = document.getElementById('sc-submit-btn');
+            const hint = document.getElementById('sc-hint');
+
+            if (hasAttach && allChecked) {
+                btn.disabled = false;
+                btn.className = 'flex-1 py-2.5 rounded-xl bg-brand text-white text-xs font-semibold shadow-sm cursor-pointer hover:opacity-95 transition-all';
+                btn.textContent = 'Gửi kiểm tra chéo';
+                hint.textContent = 'Đủ tiêu chí, có thể gửi ngay.';
+                hint.className = 'text-[11px] text-emerald-600 font-medium';
+            } else {
+                btn.disabled = true;
+                btn.className = 'flex-1 py-2.5 rounded-xl bg-slate-200 text-slate-500 text-xs font-semibold cursor-not-allowed transition-all';
+                btn.textContent = '🔒 Gửi kiểm tra chéo';
+                hint.textContent = !hasAttach ? 'Đính kèm tệp hoặc dán link bài làm trước.' : 'Tích đủ tất cả tiêu chí để mở khóa nút gửi.';
+                hint.className = 'text-[11px] text-amber-600 font-medium';
+            }
+        }
+
+        function submitSelfCheck() {
+            const task = state.tasks.find(function (t) { return t.id === activeSelfCheckTaskId; });
+            if (!task) return;
+            const link = document.getElementById('sc-link-input').value.trim();
+            const fileName = selectedSelfCheckFile || 'Ban_nhap_online.link';
+
+            task.sub = {
+                fileName: fileName,
+                link: link,
+                previewText: 'Bản nháp cho "' + task.title + '"\nTệp đính kèm: ' + fileName + (link ? '\nĐường dẫn: ' + link : '') + '\n\nThành viên ' + task.owner + ' đã xác nhận tự rà soát đủ ' + task.criteria.length + '/' + task.criteria.length + ' tiêu chí bắt buộc.'
+            };
+            task.status = 'review';
+            task.urgency = 'ok';
+            task.deadlineLabel = 'Chờ ' + task.reviewer + ' duyệt';
+
+            state.logs.unshift({
+                roomId: task.roomId,
+                time: 'Vừa xong',
+                text: task.owner + ' nộp bản nháp "' + task.title + '" → Chờ ' + task.reviewer + ' kiểm tra chéo.'
+            });
+            saveState();
+            closeModal('modal-selfcheck');
+            render();
+            toast('Đã gửi bài cho ' + task.reviewer + ' kiểm tra chéo');
+        }
+
+        // =====================================================
+        // 9. KIỂM TRA CHÉO CHIA ĐÔI MÀN HÌNH
+        // =====================================================
+        function openPeerCheck(taskId) {
+            const task = state.tasks.find(function (t) { return t.id === taskId; });
+            if (!task) return;
+            activePeerCheckTaskId = taskId;
+
+            document.getElementById('pc-meta').textContent = task.title + ' · Người nộp: ' + task.owner + ' · Duyệt: ' + task.reviewer;
+            const fileName = task.sub && task.sub.fileName ? task.sub.fileName : 'Chưa có tệp';
+            document.getElementById('pc-file-badge').textContent = fileName;
+
+            const preview = task.sub && task.sub.previewText
+                ? task.sub.previewText
+                : 'Bản nháp bài nộp của ' + task.owner + ' cho phần "' + task.title + '".';
+
+            let previewHtml = `<div class="whitespace-pre-line">${escapeHtml(preview)}</div>`;
+            if (task.sub && task.sub.link) {
+                previewHtml += `<div class="pt-2 border-t border-slate-100"><a href="${escapeHtml(task.sub.link)}" target="_blank" rel="noopener" class="text-sky-600 font-semibold hover:underline break-all">Mở link bài gốc ↗</a></div>`;
+            }
+            document.getElementById('pc-preview-box').innerHTML = previewHtml;
+
+            document.getElementById('pc-criteria-list').innerHTML = (task.criteria || []).map(function (c) {
+                return `
+                    <label class="flex items-start gap-2 text-slate-700 cursor-pointer">
+                        <input type="checkbox" checked class="mt-0.5 w-4 h-4 accent-emerald-600 rounded shrink-0">
+                        <span>${escapeHtml(c)}</span>
+                    </label>
+                `;
+            }).join('');
+
+            document.getElementById('pc-feedback').value = task.feedback || '';
+            openModal('modal-peercheck');
+        }
+
+        function submitPeerCheck(action) {
+            const task = state.tasks.find(function (t) { return t.id === activePeerCheckTaskId; });
+            if (!task) return;
+            const note = document.getElementById('pc-feedback').value.trim();
+
+            if (action === 'revise' && !note) {
+                toast('Ghi rõ chỗ cần sửa trước khi trả bài');
+                return;
+            }
+
+            if (action === 'approve') {
+                task.status = 'done';
+                task.urgency = 'done';
+                task.deadlineLabel = 'Đã duyệt';
+                task.feedback = note || 'Đạt đủ tiêu chí.';
+                state.logs.unshift({
+                    roomId: task.roomId,
+                    time: 'Vừa xong',
+                    text: task.reviewer + ' duyệt Đạt bài "' + task.title + '" của ' + task.owner + '.'
+                });
+            } else {
+                task.status = 'doing';
+                task.urgency = 'soon';
+                task.deadlineLabel = 'Cần sửa (Lần 2)';
+                task.feedback = note;
+                state.logs.unshift({
+                    roomId: task.roomId,
+                    time: 'Vừa xong',
+                    text: task.reviewer + ' trả bài "' + task.title + '" cho ' + task.owner + ': "' + note + '"'
+                });
+            }
+
+            saveState();
+            closeModal('modal-peercheck');
+            render();
+            toast(action === 'approve' ? 'Đã duyệt Đạt và chốt bài' : 'Đã trả bài cho ' + task.owner + ' sửa lại');
+        }
+
+        // =====================================================
+        // 10. CHI TIẾT CÔNG VIỆC, LỊCH SỬ & THÔNG BÁO
+        // =====================================================
+        function openDetailModal(taskId) {
+            const task = state.tasks.find(function (t) { return t.id === taskId; });
+            if (!task) return;
+            const room = getActiveRoom();
+            const isLeader = currentView === 'workspace' && isLeaderAccount(currentAccount, room);
+
+            document.getElementById('dt-title').textContent = task.title;
+            const statusLabels = { todo: 'Cần làm', doing: 'Đang làm', review: 'Chờ kiểm tra chéo', done: 'Đã chốt' };
+
+            let html = `
+                <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 border border-slate-100">
+                    <div><span class="text-slate-400 block">Người làm</span><strong class="text-slate-800">${escapeHtml(task.owner)}</strong></div>
+                    <div><span class="text-slate-400 block">Duyệt chéo</span><strong class="text-slate-800">${escapeHtml(task.reviewer)}</strong></div>
+                    <div><span class="text-slate-400 block">Hạn nháp 1</span><span class="font-medium text-slate-700">${escapeHtml(task.due1)}</span></div>
+                    <div><span class="text-slate-400 block">Hạn nháp 2</span><span class="font-medium text-slate-700">${escapeHtml(task.due2)}</span></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-slate-500">Trạng thái: <strong class="text-slate-800">${statusLabels[task.status]}</strong></span>
+                    <span class="text-slate-500">${escapeHtml(task.deadlineLabel)}</span>
+                </div>
+                <div class="space-y-1.5">
+                    <div class="font-bold text-slate-700">Tiêu chí bắt buộc</div>
+                    <ul class="space-y-1 text-slate-600 list-disc pl-4">
+                        ${(task.criteria || []).map(function (c) { return `<li>${escapeHtml(c)}</li>`; }).join('')}
+                    </ul>
+                </div>
+            `;
+
+            if (task.sub) {
+                html += `
+                    <div class="p-3 rounded-xl bg-sky-50 border border-sky-200/80 space-y-1">
+                        <div class="font-bold text-sky-800">Bản nháp đã nộp</div>
+                        <div class="text-sky-700 font-medium">${escapeHtml(task.sub.fileName)}</div>
+                    </div>
+                `;
+            }
+
+            if (task.feedback) {
+                html += `
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 space-y-1">
+                        <div class="font-bold text-amber-800">Phản hồi kiểm tra chéo</div>
+                        <div class="text-amber-900">${escapeHtml(task.feedback)}</div>
+                    </div>
+                `;
+            }
+
+            if (isLeader) {
+                html += `
+                    <div class="space-y-1.5 pt-2 border-t border-slate-100">
+                        <label class="block font-bold text-slate-700">Ghi chú của Trưởng nhóm</label>
+                        <div class="flex gap-1.5">
+                            <input id="dt-leader-note" type="text" value="${escapeHtml(task.leaderNote || '')}" placeholder="Nhập nhận xét chốt..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 focus:border-violet-600 outline-none">
+                            <button onclick="saveLeaderNote('${task.id}')" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 text-white font-semibold">Lưu</button>
+                        </div>
+                    </div>
+                `;
+            } else if (task.leaderNote) {
+                html += `
+                    <div class="p-3 rounded-xl bg-violet-50 border border-violet-200 space-y-1">
+                        <div class="font-bold text-violet-800">Ghi chú của Trưởng nhóm</div>
+                        <div class="text-violet-900">${escapeHtml(task.leaderNote)}</div>
+                    </div>
+                `;
+            }
+
+            // Nút thao tác nhanh từ cửa sổ chi tiết
+            if (task.status === 'todo' || task.status === 'doing') {
+                html += `<button onclick="closeModal('modal-detail'); openSelfCheck('${task.id}')" class="w-full py-2.5 rounded-xl bg-brand text-white font-semibold">Nộp bài & Tự kiểm tra</button>`;
+            } else if (task.status === 'review') {
+                html += `<button onclick="closeModal('modal-detail'); openPeerCheck('${task.id}')" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-semibold">Mở khung Kiểm tra chéo</button>`;
+            }
+
+            document.getElementById('dt-body').innerHTML = html;
+            openModal('modal-detail');
+        }
+
+        function saveLeaderNote(taskId) {
+            const task = state.tasks.find(function (t) { return t.id === taskId; });
+            if (!task) return;
+            task.leaderNote = document.getElementById('dt-leader-note').value.trim();
+            saveState();
+            closeModal('modal-detail');
+            render();
+            toast('Đã lưu ghi chú');
+        }
+
+        function openLogsModal() {
+            const room = getActiveRoom();
+            document.getElementById('rem-24h').checked = Boolean(room.remind24h);
+            document.getElementById('rem-6h').checked = Boolean(room.remind6h);
+            renderLogsList();
+            openModal('modal-logs');
+        }
+
+        function toggleReminderQuick() {
+            const room = getActiveRoom();
+            const next = !(room.remind24h || room.remind6h);
+            room.remind24h = next;
+            room.remind6h = next;
+            saveState();
+            render();
+            toast(next ? 'Đã bật nhắc hạn tự động 24h & 6h' : 'Đã tắt nhắc hạn tự động');
+        }
+
+        function saveReminders() {
+            const room = getActiveRoom();
+            room.remind24h = document.getElementById('rem-24h').checked;
+            room.remind6h = document.getElementById('rem-6h').checked;
+            saveState();
+            render();
+            toast('Đã cập nhật cài đặt nhắc hạn');
+        }
+
+        function downloadTemplate(filename, content) {
+            const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            toast('Đang tải ' + filename);
+        }
+
+        // =====================================================
+        // 11. KÉO – THẢ THẺ CÔNG VIỆC (DRAG & DROP)
+        // =====================================================
+        function onDragStart(event, taskId) {
+            draggedTaskId = taskId;
+            if (event.currentTarget) event.currentTarget.classList.add('dragging');
+            if (event.dataTransfer) event.dataTransfer.setData('text/plain', taskId);
+        }
+
+        function onDragEnd(event) {
+            if (event.currentTarget) event.currentTarget.classList.remove('dragging');
+        }
+
+        function onDragOver(event) {
+            event.preventDefault();
+            if (event.currentTarget) event.currentTarget.classList.add('drag-over');
+        }
+
+        function onDragLeave(event) {
+            if (event.currentTarget) event.currentTarget.classList.remove('drag-over');
+        }
+
+        function onDrop(event, targetStatus) {
+            event.preventDefault();
+            if (event.currentTarget) event.currentTarget.classList.remove('drag-over');
+            const tid = draggedTaskId || (event.dataTransfer ? event.dataTransfer.getData('text/plain') : null);
+            draggedTaskId = null;
+            if (!tid) return;
+
+            const task = state.tasks.find(function (t) { return t.id === tid; });
+            if (!task || task.status === targetStatus) return;
+
+            if (targetStatus === 'review' && !task.sub) {
+                openSelfCheck(task.id);
+                toast('Cần đính kèm bài và tích đủ tiêu chí trước khi gửi');
+                return;
+            }
+
+            task.status = targetStatus;
+            if (targetStatus === 'done') {
+                task.urgency = 'done';
+                task.deadlineLabel = 'Đã duyệt';
+            }
+            saveState();
+            render();
+        }
+
+        // =====================================================
+        // 12. RENDER GIAO DIỆN
+        // =====================================================
+        function setOverviewStepFilter(step) {
+            overviewStepFilter = overviewStepFilter === step ? null : step;
+            renderOverview();
+        }
+
+        function setLeaderFilter(f) {
+            leaderFilter = f;
+            renderWorkspace();
+        }
+
+        function render() {
+            document.getElementById('view-home').classList.toggle('hidden', currentView !== 'home');
+            document.getElementById('view-overview').classList.toggle('hidden', currentView !== 'overview');
+            document.getElementById('view-workspace').classList.toggle('hidden', currentView !== 'workspace');
+
+            renderHeader();
+            renderAccountModalMembers();
+            if (currentView === 'home') renderHome();
+            if (currentView === 'overview') renderOverview();
+            if (currentView === 'workspace') renderWorkspace();
+            renderNotifs();
+            renderLogsList();
+        }
+
+        function renderHeader() {
+            const room = getActiveRoom();
+            const bc = document.getElementById('header-breadcrumb');
+
+            if (currentView === 'home') {
+                bc.innerHTML = `<span class="text-slate-800 font-semibold">Trang chủ</span>`;
+            } else if (currentView === 'overview') {
+                bc.innerHTML = `
+                    <button onclick="goHome()" class="hover:text-violet-700 transition-colors">Trang chủ</button>
+                    <span>/</span>
+                    <span class="text-slate-800 font-semibold truncate max-w-[260px]">${escapeHtml(room ? room.name : '')}</span>
+                `;
+            } else {
+                const shortRoom = room ? room.name.split('•')[0].trim() : 'Nhóm 1';
+                bc.innerHTML = `
+                    <button onclick="goHome()" class="hover:text-violet-700 transition-colors">Trang chủ</button>
+                    <span>/</span>
+                    <button onclick="openOverview()" class="hover:text-violet-700 transition-colors">${escapeHtml(shortRoom)}</button>
+                    <span>/</span>
+                    <span class="text-violet-700 font-semibold">${escapeHtml(accountLabel(currentAccount))}</span>
+                `;
+            }
+
+            const avatar = document.getElementById('hdr-avatar');
+            const label = document.getElementById('hdr-label');
+            if (currentView === 'workspace') {
+                avatar.textContent = currentAccount.slice(-1);
+                label.textContent = accountLabel(currentAccount);
+            } else if (currentUser.name) {
+                avatar.textContent = currentUser.name.charAt(0).toUpperCase();
+                label.textContent = currentUser.name;
+            } else {
+                avatar.textContent = 'U';
+                label.textContent = 'Đăng nhập';
+            }
+        }
+
+        function renderAccountModalMembers() {
+            const room = getActiveRoom();
+            const el = document.getElementById('acc-member-grid');
+            if (!el || !room) return;
+            el.innerHTML = (room.members || []).map(function (m) {
+                const active = currentAccount === m.name && currentView === 'workspace';
+                return `
+                    <button onclick="selectAccount('${escapeHtml(m.name)}')" class="px-2.5 py-2 rounded-xl border ${active ? 'border-violet-500 bg-violet-50 text-violet-700' : 'border-slate-200 hover:border-violet-400 text-slate-700'} text-xs font-semibold truncate transition-colors">
+                        ${escapeHtml(m.name)}${m.role === 'Nhóm trưởng' ? ' ★' : ''}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderHome() {
+            const grid = document.getElementById('home-rooms-grid');
+            grid.innerHTML = state.rooms.map(function (r, idx) {
+                const rt = state.tasks.filter(function (t) { return t.roomId === r.id; });
+                const c = countByStatus(rt);
+                const total = rt.length || 1;
+                const featured = idx === 0;
+
+                return `
+                    <div class="bg-white rounded-2xl border ${featured ? 'border-violet-300 ring-1 ring-violet-100' : 'border-slate-200/90'} p-5 shadow-sm flex flex-col justify-between gap-4 hover:border-violet-400 transition-all">
+                        <div class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <h2 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHtml(r.name)}</h2>
+                                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[11px] font-semibold shrink-0">${(r.members || []).length} TV</span>
+                            </div>
+                            <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">${escapeHtml(r.topic)}</p>
+                            <div class="space-y-1.5 pt-1">
+                                <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden flex">
+                                    <div class="bg-emerald-500 h-full" style="width:${(c.done / total) * 100}%"></div>
+                                    <div class="bg-violet-500 h-full" style="width:${(c.review / total) * 100}%"></div>
+                                    <div class="bg-sky-500 h-full" style="width:${(c.doing / total) * 100}%"></div>
+                                    <div class="bg-slate-300 h-full" style="width:${(c.todo / total) * 100}%"></div>
+                                </div>
+                                <div class="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                                    <span>${c.todo} Cần làm</span>
+                                    <span>${c.doing} Đang làm</span>
+                                    <span>${c.review} Chờ duyệt</span>
+                                    <span class="text-emerald-700 font-semibold">${c.done} Đã chốt</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="openOverview('${r.id}')" class="w-full py-2.5 rounded-xl ${featured ? 'bg-brand text-white hover:opacity-95' : 'bg-slate-100 hover:bg-violet-600 text-slate-800 hover:text-white'} text-xs font-semibold transition-all">
+                            Vào không gian nhóm →
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function countByStatus(list) {
+            const c = { todo: 0, doing: 0, review: 0, done: 0 };
+            list.forEach(function (t) {
+                if (c[t.status] !== undefined) c[t.status]++;
+            });
+            return c;
+        }
+
+        function renderOverview() {
+            const room = getActiveRoom();
+            const rt = state.tasks.filter(function (t) { return t.roomId === room.id; });
+            const counts = countByStatus(rt);
+            const total = rt.length || 1;
+            const pct = Math.round((counts.done / total) * 100);
+
+            document.getElementById('ov-room-name').textContent = room.name;
+            document.getElementById('ov-room-topic').textContent = room.topic;
+            document.getElementById('ov-member-count').textContent = (room.members || []).length;
+            document.getElementById('ov-pct-label').textContent = pct + '% hoàn thành (' + counts.done + '/' + rt.length + ')';
+
+            const steps = [
+                { key: 'todo', label: '1. Cần làm', count: counts.todo, dot: 'bg-slate-400' },
+                { key: 'doing', label: '2. Đang làm', count: counts.doing, dot: 'bg-sky-500' },
+                { key: 'review', label: '3. Chờ kiểm tra chéo', count: counts.review, dot: 'bg-violet-500' },
+                { key: 'done', label: '4. Đã chốt', count: counts.done, dot: 'bg-emerald-500' }
+            ];
+
+            document.getElementById('ov-workflow-steps').innerHTML = steps.map(function (s, idx) {
+                const active = overviewStepFilter === s.key;
+                return `
+                    <button onclick="setOverviewStepFilter('${s.key}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border ${active ? 'border-violet-500 bg-violet-50 text-violet-800' : 'border-slate-200 bg-slate-50/70 text-slate-700 hover:border-slate-300'} transition-colors">
+                        <span class="w-2 h-2 rounded-full ${s.dot}"></span>
+                        <span>${s.label}</span>
+                        <span class="px-1.5 py-0.2 rounded-md bg-white text-[11px] font-bold text-slate-700">${s.count}</span>
+                    </button>
+                    ${idx < 3 ? '<span class="text-slate-300 px-0.5 hidden sm:inline">→</span>' : ''}
+                `;
+            }).join('');
+
+            document.getElementById('ov-clear-filter').classList.toggle('hidden', !overviewStepFilter);
+
+            document.getElementById('ov-progress-bar').innerHTML = `
+                <div class="bg-emerald-500 h-full transition-all" style="width:${(counts.done / total) * 100}%"></div>
+                <div class="bg-violet-500 h-full transition-all" style="width:${(counts.review / total) * 100}%"></div>
+                <div class="bg-sky-500 h-full transition-all" style="width:${(counts.doing / total) * 100}%"></div>
+                <div class="bg-slate-300 h-full transition-all" style="width:${(counts.todo / total) * 100}%"></div>
+            `;
+
+            // Lưới 15 thành viên
+            document.getElementById('ov-members-grid').innerHTML = (room.members || []).map(function (m) {
+                const isLeader = m.role === 'Nhóm trưởng';
+                const ownTasks = rt.filter(function (t) { return t.owner === m.name; });
+                const needReview = rt.filter(function (t) { return t.reviewer === m.name && t.status === 'review'; }).length;
+                const hasOverdue = ownTasks.some(function (t) { return t.status !== 'done' && t.urgency === 'overdue'; });
+                const doneCount = ownTasks.filter(function (t) { return t.status === 'done'; }).length;
+
+                const meta = isLeader
+                    ? 'Trưởng nhóm'
+                    : (needReview ? 'Duyệt ' + needReview + ' bài' : doneCount + '/' + ownTasks.length + ' việc');
+
+                return `
+                    <button onclick="openWorkspace('${escapeHtml(m.name)}')" class="group text-left px-3 py-2.5 rounded-xl border ${isLeader ? 'border-violet-200 bg-violet-50/50 hover:border-violet-500' : 'border-slate-200/90 bg-slate-50/40 hover:border-sky-400 hover:bg-white'} transition-all flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold ${isLeader ? 'text-violet-800' : 'text-slate-800 group-hover:text-sky-700'} truncate">${escapeHtml(m.name)}</div>
+                            <div class="text-[11px] ${hasOverdue ? 'text-red-600 font-semibold' : (needReview ? 'text-violet-700 font-medium' : 'text-slate-500')} truncate">${hasOverdue ? 'Có việc quá hạn' : meta}</div>
+                        </div>
+                        <span class="w-2 h-2 rounded-full shrink-0 ${hasOverdue ? 'bg-red-500' : (needReview ? 'bg-violet-500' : (isLeader ? 'bg-violet-600' : 'bg-slate-300 group-hover:bg-sky-500'))}"></span>
+                    </button>
+                `;
+            }).join('');
+
+            renderKanbanBoard('overview-kanban', rt, {
+                mode: 'overview',
+                stepFilter: overviewStepFilter
+            });
+        }
+
+        function renderWorkspace() {
+            const room = getActiveRoom();
+            const isLeader = isLeaderAccount(currentAccount, room);
+            const rt = state.tasks.filter(function (t) { return t.roomId === room.id; });
+
+            document.getElementById('ws-title').textContent = currentAccount;
+            const roleBadge = document.getElementById('ws-role-badge');
+            roleBadge.textContent = isLeader ? 'Trưởng nhóm' : 'Thành viên';
+            roleBadge.className = isLeader
+                ? 'px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 bg-violet-100 text-violet-700'
+                : 'px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 bg-sky-100 text-sky-700';
+            document.getElementById('ws-subtitle').textContent = room.name;
+
+            document.getElementById('leader-toolbar').classList.toggle('hidden', !isLeader);
+            document.getElementById('leader-filter-bar').classList.toggle('hidden', !isLeader);
+            document.getElementById('member-toolbar').classList.toggle('hidden', isLeader);
+
+            let visibleTasks = rt.slice();
+
+            if (isLeader) {
+                const remOn = room.remind24h || room.remind6h;
+                const remBtn = document.getElementById('btn-reminder-toggle');
+                remBtn.textContent = 'Nhắc hạn 24h/6h: ' + (remOn ? 'Bật' : 'Tắt');
+                remBtn.className = remOn
+                    ? 'px-3 py-1.5 rounded-xl bg-violet-50 border border-violet-200 text-violet-700 text-xs font-semibold transition-colors'
+                    : 'px-3 py-1.5 rounded-xl bg-slate-100 text-slate-500 text-xs font-semibold transition-colors';
+
+                // Cập nhật danh sách lọc theo tên SV
+                const sel = document.getElementById('leader-member-filter');
+                const prevVal = sel.value || 'all';
+                sel.innerHTML = `<option value="all">Tất cả thành viên</option>` +
+                    (room.members || []).map(function (m) {
+                        return `<option value="${escapeHtml(m.name)}">${escapeHtml(m.name)}</option>`;
+                    }).join('');
+                sel.value = prevVal;
+
+                const pills = [
+                    { key: 'all', label: 'Tất cả (' + rt.length + ')' },
+                    { key: 'overdue', label: 'Quá hạn', dot: 'bg-red-500' },
+                    { key: 'soon', label: 'Sắp đến hạn <24h', dot: 'bg-amber-400' },
+                    { key: 'review', label: 'Chờ duyệt', dot: 'bg-violet-500' }
+                ];
+                document.getElementById('leader-filter-pills').innerHTML = pills.map(function (p) {
+                    const act = leaderFilter === p.key;
+                    return `
+                        <button onclick="setLeaderFilter('${p.key}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors ${act ? 'bg-slate-900 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:border-slate-300'}">
+                            ${p.dot ? `<span class="w-2 h-2 rounded-full ${p.dot}"></span>` : ''}
+                            <span>${p.label}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                if (leaderFilter === 'overdue') {
+                    visibleTasks = visibleTasks.filter(function (t) { return t.status !== 'done' && t.urgency === 'overdue'; });
+                } else if (leaderFilter === 'soon') {
+                    visibleTasks = visibleTasks.filter(function (t) { return t.status !== 'done' && t.urgency === 'soon'; });
+                } else if (leaderFilter === 'review') {
+                    visibleTasks = visibleTasks.filter(function (t) { return t.status === 'review'; });
+                }
+
+                if (sel.value !== 'all') {
+                    visibleTasks = visibleTasks.filter(function (t) { return t.owner === sel.value || t.reviewer === sel.value; });
+                }
+
+                document.getElementById('partner-bar').classList.add('hidden');
+            } else {
+                // Cập nhật công tắc Việc của tôi
+                const chk = document.getElementById('toggle-only-mine');
+                const onlyMine = chk ? chk.checked : true;
+                const track = document.getElementById('toggle-track');
+                const knob = document.getElementById('toggle-knob');
+                if (onlyMine) {
+                    track.classList.remove('bg-slate-300');
+                    track.classList.add('bg-violet-600');
+                    knob.style.transform = 'translateX(16px)';
+                    visibleTasks = visibleTasks.filter(function (t) {
+                        return t.owner === currentAccount || (t.reviewer === currentAccount && t.status === 'review');
+                    });
+                } else {
+                    track.classList.add('bg-slate-300');
+                    track.classList.remove('bg-violet-600');
+                    knob.style.transform = 'translateX(0px)';
+                }
+
+                // Thanh quan sát đối phương
+                const pBar = document.getElementById('partner-bar');
+                const pDot = document.getElementById('partner-dot');
+                const pBtn = document.getElementById('partner-action-btn');
+                pBar.classList.remove('hidden');
+
+                const toReview = rt.find(function (t) { return t.reviewer === currentAccount && t.status === 'review'; });
+                const partnerDoing = rt.find(function (t) { return t.reviewer === currentAccount && t.status !== 'done'; });
+                const myNearest = rt.find(function (t) { return t.owner === currentAccount && t.status !== 'done'; });
+
+                if (toReview) {
+                    pDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0';
+                    document.getElementById('partner-status-text').textContent = toReview.owner + ' đã nộp "' + toReview.title + '" · Chờ bạn duyệt';
+                    pBtn.classList.remove('hidden');
+                    pBtn.dataset.tid = toReview.id;
+                } else if (partnerDoing) {
+                    pDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 shrink-0';
+                    document.getElementById('partner-status-text').textContent = partnerDoing.owner + ' đang làm "' + partnerDoing.title + '"';
+                    pBtn.classList.add('hidden');
+                } else {
+                    pDot.className = 'w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0';
+                    document.getElementById('partner-status-text').textContent = 'Chưa có bài chờ bạn duyệt';
+                    pBtn.classList.add('hidden');
+                }
+
+                const dueEl = document.getElementById('member-nearest-due');
+                if (myNearest) {
+                    dueEl.classList.remove('hidden');
+                    dueEl.textContent = myNearest.status === 'review'
+                        ? 'Đang chờ ' + myNearest.reviewer + ' duyệt'
+                        : 'Hạn gần nhất: ' + myNearest.deadlineLabel;
+                } else {
+                    dueEl.classList.add('hidden');
+                }
+            }
+
+            renderKanbanBoard('workspace-kanban', visibleTasks, {
+                mode: 'workspace',
+                isLeader: isLeader
+            });
+        }
+
+        function renderKanbanBoard(containerId, list, opts) {
+            const cols = [
+                { key: 'todo', title: 'Cần làm', headerBg: 'bg-slate-100 text-slate-700', dot: 'bg-slate-400' },
+                { key: 'doing', title: 'Đang làm', headerBg: 'bg-sky-50 text-sky-800', dot: 'bg-sky-500' },
+                { key: 'review', title: 'Chờ kiểm tra chéo', headerBg: 'bg-violet-50 text-violet-800', dot: 'bg-violet-500' },
+                { key: 'done', title: 'Đã chốt', headerBg: 'bg-emerald-50 text-emerald-800', dot: 'bg-emerald-500' }
+            ];
+
+            const el = document.getElementById(containerId);
+            el.innerHTML = cols.map(function (col) {
+                if (opts.stepFilter && opts.stepFilter !== col.key) return '';
+                const items = list.filter(function (t) { return t.status === col.key; });
+
+                return `
+                    <div class="kanban-col bg-slate-100/70 border border-slate-200/80 rounded-2xl p-3 space-y-2.5"
+                         ondragover="onDragOver(event)"
+                         ondragleave="onDragLeave(event)"
+                         ondrop="onDrop(event, '${col.key}')">
+                        <div class="flex items-center justify-between px-2 py-1.5 rounded-xl ${col.headerBg}">
+                            <div class="flex items-center gap-2 text-xs font-bold">
+                                <span class="w-2 h-2 rounded-full ${col.dot}"></span>
+                                <span>${col.title}</span>
+                            </div>
+                            <span class="text-[11px] font-extrabold px-1.5 py-0.5 rounded-md bg-white/80">${items.length}</span>
+                        </div>
+                        <div class="space-y-2.5">
+                            ${items.length
+                                ? items.map(function (t) { return renderTaskCard(t, opts); }).join('')
+                                : `<div class="py-8 text-center text-xs text-slate-400">Trống</div>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTaskCard(t, opts) {
+            let badgeClass = 'bg-slate-100 text-slate-600';
+            if (t.urgency === 'overdue') badgeClass = 'bg-red-50 text-red-700 border border-red-200';
+            else if (t.urgency === 'soon') badgeClass = 'bg-amber-50 text-amber-800 border border-amber-200';
+            else if (t.urgency === 'done') badgeClass = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+
+            let actionHtml = '';
+            if (opts.mode === 'workspace') {
+                const canSubmit = (t.status === 'todo' || t.status === 'doing') && (t.owner === currentAccount || opts.isLeader);
+                const canReview = t.status === 'review' && (t.reviewer === currentAccount || opts.isLeader);
+
+                if (canSubmit && t.owner === currentAccount) {
+                    actionHtml = `<button onclick="event.stopPropagation(); openSelfCheck('${t.id}')" class="mt-2.5 w-full py-1.5 rounded-lg bg-violet-50 hover:bg-violet-600 text-violet-700 hover:text-white text-[11px] font-semibold transition-colors">Nộp bài</button>`;
+                } else if (canReview) {
+                    actionHtml = `<button onclick="event.stopPropagation(); openPeerCheck('${t.id}')" class="mt-2.5 w-full py-1.5 rounded-lg bg-sky-50 hover:bg-sky-600 text-sky-700 hover:text-white text-[11px] font-semibold transition-colors">Duyệt bài</button>`;
+                }
+            }
+
+            return `
+                <div draggable="true"
+                     ondragstart="onDragStart(event, '${t.id}')"
+                     ondragend="onDragEnd(event)"
+                     onclick="openDetailModal('${t.id}')"
+                     class="task-card bg-white border border-slate-200/90 hover:border-violet-300 rounded-xl p-3 cursor-pointer select-none">
+                    <div class="text-xs font-bold text-slate-900 leading-snug">${escapeHtml(t.title)}</div>
+                    <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
+                        <span class="text-slate-500 font-medium truncate">${escapeHtml(t.owner)} → ${escapeHtml(t.reviewer)}</span>
+                        <span class="px-2 py-0.5 rounded-md font-semibold shrink-0 ${badgeClass}">${escapeHtml(t.deadlineLabel)}</span>
+                    </div>
+                    ${actionHtml}
+                </div>
+            `;
+        }
+
+        function renderLogsList() {
+            const el = document.getElementById('logs-list');
+            if (!el) return;
+            const list = state.logs.filter(function (l) { return l.roomId === activeRoomId; });
+            el.innerHTML = list.length
+                ? list.map(function (l) {
+                    return `
+                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                            <div class="text-[10px] font-semibold text-slate-400">${escapeHtml(l.time)}</div>
+                            <div class="text-slate-700 leading-relaxed">${escapeHtml(l.text)}</div>
+                        </div>
+                    `;
+                }).join('')
+                : `<div class="py-8 text-center text-slate-400">Chưa có hoạt động nào</div>`;
+        }
+
+        function renderNotifs() {
+            const urgent = state.tasks.filter(function (t) {
+                return t.roomId === activeRoomId && t.status !== 'done' && (t.urgency === 'overdue' || t.urgency === 'soon');
+            });
+            const badge = document.getElementById('notif-badge');
+            badge.textContent = urgent.length;
+            badge.classList.toggle('hidden', urgent.length === 0);
+
+            document.getElementById('notif-list').innerHTML = urgent.length
+                ? urgent.map(function (t) {
+                    return `
+                        <div onclick="closeModal('modal-notif'); openDetailModal('${t.id}')" class="p-2.5 rounded-xl border cursor-pointer ${t.urgency === 'overdue' ? 'bg-red-50 border-red-200 text-red-700' : 'bg-amber-50 border-amber-200 text-amber-800'}">
+                            <strong>${t.urgency === 'overdue' ? 'Quá hạn' : 'Sắp đến hạn'}:</strong> ${escapeHtml(t.title)} (${escapeHtml(t.owner)})
+                        </div>
+                    `;
+                }).join('')
+                : `<div class="py-6 text-center text-slate-400">Không có việc sắp trễ hạn</div>`;
+        }
+
+        // =====================================================
+        // 13. KHỞI CHẠY ỨNG DỤNG & PHÍM TẮT
+        // =====================================================
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') closeAllModals();
+        });
+
+        window.addEventListener('DOMContentLoaded', function () {
+            // Nếu mở từ link chia sẻ có ?room=...
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const roomParam = params.get('room');
+                if (roomParam) {
+                    const matched = state.rooms.find(function (r) { return r.id === roomParam; });
+                    if (matched) {
+                        activeRoomId = matched.id;
+                        currentView = 'overview';
+                    }
+                }
+            } catch (e) { /* Bỏ qua */ }
+
+            render();
+        });
+    </script>
+</body>
+</html>
