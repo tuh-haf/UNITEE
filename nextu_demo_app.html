@@ -1,0 +1,1329 @@
+<!--
+  ==============================================================================
+  HƯỚNG DẪN SỬ DỤNG ỨNG DỤNG WEB DEMO NEXTU (nextu_demo.html)
+  ==============================================================================
+  1. Cách mở nhanh nhất (không cần cài server):
+     - Nhấp đúp chuột vào file `nextu_demo.html` để mở bằng trình duyệt (Chrome, Edge, Safari...).
+     - Ứng dụng đã nhúng sẵn dữ liệu mẫu cốt lõi nên sẽ chạy được NGAY LẬP TỨC.
+     - Để nạp toàn bộ dữ liệu đầy đủ từ file `nextu_content.json`, hãy bấm nút
+       "Tải nextu_content.json" ở góc trên bên phải thanh điều hướng và chọn file trên máy.
+
+  2. Cách chạy tự động nạp file JSON (qua server nội bộ):
+     - Đặt `nextu_demo.html` và `nextu_content.json` cùng một thư mục.
+     - Mở bằng tiện ích Live Server trong VS Code hoặc chạy lệnh: `python -m http.server 8000`
+     - Ứng dụng sẽ tự động gọi `fetch('./nextu_content.json')` khi vừa tải trang.
+  ==============================================================================
+-->
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NextU – Nâng cấp kỹ năng, Mở khóa sự nghiệp</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              dark: '#0F5C45',
+              darker: '#0A4231',
+              mint: '#8FE3C5',
+              light: '#EAF9F3',
+            },
+            accent: {
+              amber: '#F59E0B',
+              blue: '#2563EB',
+              purple: '#7C3AED',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background-color: #F4F9F7; color: #112A22; }
+    .fade-in { animation: fadeIn 0.28s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .nexi-float { animation: float 3s ease-in-out infinite; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #EAF9F3; }
+    ::-webkit-scrollbar-thumb { background: #8FE3C5; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #0F5C45; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOAST NOTIFICATION (Thay thế alert) -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- MODAL THÔNG BÁO / XÁC NHẬN -->
+  <div id="modal-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-brand-mint/40 fade-in">
+      <div class="flex items-start gap-3">
+        <div id="modal-icon" class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center shrink-0 text-xl">⚠️</div>
+        <div class="flex-1">
+          <h3 id="modal-title" class="text-lg font-bold text-gray-900">Thông báo</h3>
+          <p id="modal-body" class="text-sm text-gray-600 mt-1.5 leading-relaxed"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button id="modal-cancel" class="px-4 py-2 rounded-xl text-sm font-semibold text-gray-600 hover:bg-gray-100 transition">Hủy</button>
+        <button id="modal-confirm" class="px-4 py-2 rounded-xl text-sm font-semibold bg-brand-dark text-white hover:bg-brand-darker transition shadow-sm">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- THANH ĐIỀU HƯỚNG (HEADER) -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-emerald-100 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Logo -->
+        <button onclick="navigate('home')" class="flex items-center gap-2.5 text-left shrink-0 group">
+          <div class="w-10 h-10 rounded-xl bg-brand-dark flex items-center justify-center text-white font-extrabold text-lg shadow-sm group-hover:scale-105 transition">
+            N<span class="text-brand-mint">U</span>
+          </div>
+          <div class="leading-tight">
+            <div class="font-extrabold text-brand-dark text-lg tracking-tight">NextU</div>
+            <div id="header-badge-text" class="text-[11px] font-medium text-emerald-700/80 hidden sm:block">Quản trị chất lượng giáo dục</div>
+          </div>
+        </button>
+
+        <!-- Menu Desktop -->
+        <nav class="hidden lg:flex items-center gap-1" id="desktop-nav">
+          <button data-tab="home" onclick="navigate('home')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Trang chủ</button>
+          <button data-tab="placement" onclick="navigate('placement')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Bài đầu vào</button>
+          <button data-tab="roadmap" onclick="navigate('roadmap')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Bản đồ 8 bậc</button>
+          <button data-tab="arena" onclick="navigate('arena')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Đấu trường AI</button>
+          <button data-tab="profile" onclick="navigate('profile')" class="nav-btn px-3.5 py-2 rounded-xl text-sm font-semibold transition">Hồ sơ & Xếp hạng</button>
+        </nav>
+
+        <!-- Nút Tải file JSON + Lượt học -->
+        <div class="flex items-center gap-2">
+          <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold" title="XP tích lũy">
+            <span>⚡</span>
+            <span id="header-xp">2.180</span> XP
+          </div>
+
+          <input type="file" id="json-file-input" accept=".json,application/json" class="hidden" onchange="handleFileUpload(event)" />
+          <button onclick="document.getElementById('json-file-input').click()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-light hover:bg-brand-mint/40 text-brand-dark text-xs font-bold border border-brand-mint transition" title="Nạp file nextu_content.json đầy đủ từ máy tính">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            <span class="hidden sm:inline">Tải nextu_content.json</span>
+            <span class="sm:hidden">Nạp JSON</span>
+          </button>
+
+          <!-- Mobile menu button -->
+          <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-xl text-brand-dark hover:bg-brand-light transition" aria-label="Menu">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div id="mobile-nav" class="hidden lg:hidden pb-3 pt-1 flex flex-col gap-1 border-t border-emerald-50">
+        <button data-tab="home" onclick="navigate('home'); toggleMobileMenu()" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold">Trang chủ</button>
+        <button data-tab="placement" onclick="navigate('placement'); toggleMobileMenu()" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold">Bài đầu vào (12 câu)</button>
+        <button data-tab="roadmap" onclick="navigate('roadmap'); toggleMobileMenu()" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold">Bản đồ 8 bậc & Bài học</button>
+        <button data-tab="arena" onclick="navigate('arena'); toggleMobileMenu()" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold">Đấu trường AI</button>
+        <button data-tab="profile" onclick="navigate('profile'); toggleMobileMenu()" class="nav-btn text-left px-3.5 py-2.5 rounded-xl text-sm font-semibold">Hồ sơ & Xếp hạng</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- THANH TRẠNG THÁI NGUỒN DỮ LIỆU -->
+  <div id="data-status-bar" class="bg-brand-dark text-white text-xs py-1.5 px-4">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span id="status-dot" class="w-2 h-2 rounded-full bg-brand-mint inline-block"></span>
+        <span id="status-text">Đang chạy với dữ liệu mẫu tích hợp sẵn (Phiên bản 1.0 • Ngành: Quản trị chất lượng giáo dục).</span>
+      </div>
+      <span class="text-brand-mint font-medium">Lượt học hôm nay: <strong id="turns-left">20</strong>/20</span>
+    </div>
+  </div>
+
+  <!-- NỘI DUNG CHÍNH -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- ==================== TAB 1: TRANG CHỦ ==================== -->
+    <section id="tab-home" class="tab-section fade-in space-y-8">
+      <!-- Hero Banner -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-dark via-[#126B51] to-[#0B4A38] text-white p-6 sm:p-10 shadow-xl">
+        <div class="absolute -right-12 -top-12 w-64 h-64 rounded-full bg-brand-mint/15 blur-2xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-16 w-64 h-64 rounded-full bg-emerald-400/10 blur-2xl pointer-events-none"></div>
+
+        <div class="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div class="lg:col-span-8 space-y-5">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/20 text-brand-mint text-xs font-semibold">
+              <span>🎓</span>
+              <span id="home-pilot-tag">Ngành thí điểm: Quản trị chất lượng giáo dục • Thông tư 02/2025/TT-BGDĐT</span>
+            </div>
+            <h1 id="home-title" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight">
+              Nâng cấp kỹ năng –<br class="hidden sm:block" /> <span class="text-brand-mint">Mở khóa sự nghiệp</span>
+            </h1>
+            <p class="text-emerald-50/90 text-base sm:text-lg max-w-2xl leading-relaxed">
+              Luyện xử lý tình huống công việc cùng AI. Mỗi tình huống 12–35 phút, có điểm và nhận xét theo tiêu chí rõ ràng, giúp bạn tạo sản phẩm mang đi cho hồ sơ năng lực.
+            </p>
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button onclick="navigate('placement')" class="px-6 py-3.5 rounded-2xl bg-brand-mint text-brand-darker font-extrabold text-sm sm:text-base hover:bg-white transition shadow-lg hover:shadow-xl flex items-center gap-2">
+                <span>🎯</span> Làm bài đầu vào miễn phí
+              </button>
+              <button onclick="openScenario('TH01')" class="px-6 py-3.5 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/30 font-bold text-sm sm:text-base transition flex items-center gap-2">
+                <span>🤖</span> Xem thử một tình huống
+              </button>
+            </div>
+          </div>
+
+          <!-- Linh vật Nexi -->
+          <div class="lg:col-span-4 flex flex-col items-center">
+            <div class="bg-white/10 backdrop-blur border border-white/20 rounded-3xl p-5 w-full max-w-xs text-center shadow-lg">
+              <div class="nexi-float w-28 h-28 mx-auto mb-3">
+                <!-- SVG Linh vật Nexi (chim cánh cụt chibi) -->
+                <svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">
+                  <!-- Mũ cử nhân nhỏ -->
+                  <polygon points="60,10 88,20 60,30 32,20" fill="#1F2937"/>
+                  <rect x="46" y="22" width="28" height="7" rx="2" fill="#374151"/>
+                  <line x1="88" y1="20" x2="92" y2="34" stroke="#F59E0B" stroke-width="2.5"/>
+                  <circle cx="92" cy="35" r="3" fill="#F59E0B"/>
+                  <!-- Thân chim cánh cụt -->
+                  <ellipse cx="60" cy="70" rx="34" ry="38" fill="#0F5C45"/>
+                  <!-- Bụng trắng -->
+                  <ellipse cx="60" cy="76" rx="23" ry="27" fill="#FFFFFF"/>
+                  <!-- Cánh -->
+                  <ellipse cx="24" cy="70" rx="9" ry="20" transform="rotate(18 24 70)" fill="#0A4231"/>
+                  <ellipse cx="96" cy="70" rx="9" ry="20" transform="rotate(-18 96 70)" fill="#0A4231"/>
+                  <!-- Khăn quàng xanh mint -->
+                  <path d="M34 55 Q60 66 86 55 L84 63 Q60 74 36 63 Z" fill="#8FE3C5"/>
+                  <rect x="70" y="60" width="9" height="18" rx="4" fill="#8FE3C5" transform="rotate(-8 70 60)"/>
+                  <!-- Mắt & má hồng -->
+                  <circle cx="48" cy="46" r="4.5" fill="#111827"/>
+                  <circle cx="72" cy="46" r="4.5" fill="#111827"/>
+                  <circle cx="49.5" cy="44.5" r="1.5" fill="#FFFFFF"/>
+                  <circle cx="73.5" cy="44.5" r="1.5" fill="#FFFFFF"/>
+                  <circle cx="40" cy="52" r="4" fill="#FDA4AF" opacity="0.65"/>
+                  <circle cx="80" cy="52" r="4" fill="#FDA4AF" opacity="0.65"/>
+                  <!-- Mỏ -->
+                  <polygon points="54,50 66,50 60,58" fill="#F59E0B"/>
+                  <!-- Chân -->
+                  <ellipse cx="47" cy="108" rx="9" ry="4.5" fill="#F59E0B"/>
+                  <ellipse cx="73" cy="108" rx="9" ry="4.5" fill="#F59E0B"/>
+                </svg>
+              </div>
+              <div class="inline-block px-2.5 py-0.5 rounded-full bg-brand-mint text-brand-darker text-xs font-extrabold mb-2">Nexi • Trợ lý đồng hành</div>
+              <p id="nexi-home-quote" class="text-sm text-white font-medium leading-relaxed">
+                "Chào bạn, mình là Nexi! Mình đi bộ hơi chậm nhưng gợi ý thì khá nhanh."
+              </p>
+              <button onclick="cycleNexiQuote()" class="mt-3 text-xs text-brand-mint hover:underline font-semibold">Nghe câu thoại khác →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3 điểm nổi bật -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-white rounded-2xl p-6 border border-emerald-100 shadow-xs hover:shadow-md transition">
+          <div class="w-12 h-12 rounded-2xl bg-brand-light text-brand-dark flex items-center justify-center text-2xl mb-4">🎭</div>
+          <h3 class="font-bold text-lg text-gray-900 mb-2">1. Nhập vai thật</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">AI đóng vai trưởng phòng, giảng viên, sinh viên và phản ứng theo câu trả lời của bạn trong 3 lượt kèm sự cố bất ngờ.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 border border-emerald-100 shadow-xs hover:shadow-md transition">
+          <div class="w-12 h-12 rounded-2xl bg-blue-50 text-accent-blue flex items-center justify-center text-2xl mb-4">🗺️</div>
+          <h3 class="font-bold text-lg text-gray-900 mb-2">2. Biết mình ở đâu</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">Lộ trình 8 bậc chia làm 4 chặng, bám sát Khung năng lực số của Thông tư 02/2025/TT-BGDĐT với 6 miền năng lực.</p>
+        </div>
+        <div class="bg-white rounded-2xl p-6 border border-emerald-100 shadow-xs hover:shadow-md transition">
+          <div class="w-12 h-12 rounded-2xl bg-amber-50 text-accent-amber flex items-center justify-center text-2xl mb-4">📁</div>
+          <h3 class="font-bold text-lg text-gray-900 mb-2">3. Có sản phẩm mang đi</h3>
+          <p class="text-sm text-gray-600 leading-relaxed">Mỗi tình huống tạo ra một sản phẩm thực tế (phiếu khảo sát, kế hoạch khôi phục, slide...) cho hồ sơ năng lực số.</p>
+        </div>
+      </div>
+
+      <!-- Khối số liệu khảo sát -->
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-xs">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+          <div>
+            <h2 class="text-xl font-extrabold text-brand-dark">Số liệu khảo sát nhu cầu sinh viên</h2>
+            <p class="text-sm text-gray-500">Theo khảo sát thực tế của nhóm dự án NextU</p>
+          </div>
+          <span class="px-3 py-1 rounded-full bg-brand-light text-brand-dark text-xs font-bold self-start">3 trụ cột: KS • KM • KN</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div class="rounded-2xl bg-brand-light/70 p-5 border border-brand-mint/40">
+            <div class="text-4xl font-extrabold text-brand-dark">76%</div>
+            <p class="text-sm font-semibold text-gray-700 mt-1">Sinh viên quan tâm đến hồ sơ minh chứng năng lực</p>
+          </div>
+          <div class="rounded-2xl bg-blue-50/80 p-5 border border-blue-200/60">
+            <div class="text-4xl font-extrabold text-accent-blue">71%</div>
+            <p class="text-sm font-semibold text-gray-700 mt-1">Quan tâm đến AI và các công cụ số ứng dụng</p>
+          </div>
+          <div class="rounded-2xl bg-purple-50/80 p-5 border border-purple-200/60">
+            <div class="text-4xl font-extrabold text-accent-purple">65%</div>
+            <p class="text-sm font-semibold text-gray-700 mt-1">Muốn trải nghiệm tình huống nghề nghiệp thực tế</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BÀI ĐẦU VÀO ==================== -->
+    <section id="tab-placement" class="tab-section hidden fade-in space-y-6">
+      <div class="bg-white rounded-3xl p-6 sm:p-8 border border-emerald-100 shadow-xs">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-gray-100">
+          <div>
+            <span class="inline-block px-3 py-1 rounded-full bg-blue-50 text-accent-blue text-xs font-bold mb-2">Không tính lượt học • ~8 phút</span>
+            <h2 class="text-2xl font-extrabold text-brand-dark">12 câu để tìm điểm xuất phát</h2>
+            <p class="text-sm text-gray-600 mt-1">Không chắc thì cứ chọn phương án bạn thấy hợp lý nhất. Hệ thống tự tính bậc theo 3 trụ cột (KS, KM, KN).</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-right">
+              <div class="text-xs text-gray-500 font-medium">Tiến độ</div>
+              <div class="text-lg font-extrabold text-brand-dark"><span id="pl-answered">0</span>/<span id="pl-total">12</span></div>
+            </div>
+            <button onclick="resetPlacement()" class="px-3.5 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 transition">Làm lại</button>
+          </div>
+        </div>
+
+        <!-- Thanh tiến độ -->
+        <div class="w-full h-2.5 bg-gray-100 rounded-full overflow-hidden my-5">
+          <div id="pl-progress-bar" class="h-full bg-brand-dark transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Kết quả bài đầu vào -->
+        <div id="pl-result-box" class="hidden mb-6 rounded-2xl bg-gradient-to-r from-brand-dark to-emerald-700 text-white p-6 shadow-md"></div>
+
+        <!-- Danh sách câu hỏi -->
+        <div id="pl-questions-list" class="space-y-5"></div>
+
+        <div class="mt-8 flex flex-wrap justify-between items-center gap-4 pt-5 border-t border-gray-100">
+          <p class="text-xs text-gray-500">Quy tắc mỗi trụ cột: 0–1 đúng = Bậc 1 • 2–3 đúng = Bậc 2 • 4 đúng = Bậc 3. Bậc bắt đầu = Bậc thấp nhất trong 3 trụ cột.</p>
+          <button onclick="submitPlacement()" class="px-6 py-3 rounded-2xl bg-brand-dark text-white font-bold hover:bg-brand-darker transition shadow-md">
+            Chấm điểm & Xem bậc bắt đầu
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BẢN ĐỒ 8 BẬC & BÀI HỌC ==================== -->
+    <section id="tab-roadmap" class="tab-section hidden fade-in space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl font-extrabold text-brand-dark">Hành trình 8 bậc</h2>
+          <p class="text-sm text-gray-600">Bám Khung năng lực số Thông tư 02/2025/TT-BGDĐT. Bấm vào bất kỳ bậc nào để mở bài học.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-semibold">
+          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">● Đã đạt</span>
+          <span class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800">● Đang luyện</span>
+          <span class="px-2.5 py-1 rounded-full bg-gray-100 text-gray-600">● Mở sẵn (Demo)</span>
+        </div>
+      </div>
+
+      <!-- Lưới 4 chặng / 8 bậc -->
+      <div id="roadmap-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5"></div>
+
+      <!-- Chi tiết bài học của bậc đang chọn -->
+      <div id="lesson-detail-container" class="hidden bg-white rounded-3xl p-6 sm:p-8 border border-brand-mint shadow-md fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-5 border-b border-gray-100">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span id="lesson-badge" class="px-3 py-1 rounded-full bg-brand-dark text-white text-xs font-bold">Bậc 1</span>
+              <span id="lesson-stage" class="text-xs font-bold text-emerald-700">Chặng 1: Nền tảng</span>
+            </div>
+            <h3 id="lesson-title" class="text-2xl font-extrabold text-gray-900">Explorer I – Người khám phá</h3>
+            <p id="lesson-goal" class="text-sm text-gray-600 mt-1 max-w-3xl"></p>
+          </div>
+          <button onclick="document.getElementById('lesson-detail-container').classList.add('hidden')" class="px-3.5 py-2 rounded-xl border border-gray-200 text-xs font-bold text-gray-600 hover:bg-gray-50 self-start">Đóng bài học ✕</button>
+        </div>
+
+        <!-- 3 Thẻ kiến thức -->
+        <div class="mt-6">
+          <h4 class="text-base font-extrabold text-brand-dark mb-3 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-blue-100 text-accent-blue flex items-center justify-center text-sm">1</span>
+            3 Thẻ kiến thức cốt lõi
+          </h4>
+          <div id="lesson-cards" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+        </div>
+
+        <!-- Trắc nghiệm của bậc -->
+        <div class="mt-8">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h4 class="text-base font-extrabold text-brand-dark flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-amber-100 text-accent-amber flex items-center justify-center text-sm">2</span>
+              Trắc nghiệm luyện tập (<span id="lesson-quiz-req">6</span> câu đạt)
+            </h4>
+            <span id="lesson-quiz-score" class="text-xs font-bold px-3 py-1 rounded-full bg-gray-100 text-gray-700">Đã đúng: 0/0</span>
+          </div>
+          <div id="lesson-quiz-list" class="space-y-4"></div>
+        </div>
+
+        <!-- Nút mở Tình huống nhập vai -->
+        <div class="mt-8 p-5 rounded-2xl bg-brand-light border border-brand-mint flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold text-brand-dark uppercase tracking-wider">Bước 3 • Thực hành nhập vai</div>
+            <h4 class="text-lg font-extrabold text-gray-900 mt-0.5">Tình huống Đấu trường AI của bậc này</h4>
+            <p class="text-sm text-gray-600">Áp dụng kiến thức vừa học vào tình huống công việc thực tế có AI phản hồi.</p>
+          </div>
+          <div id="lesson-scenario-buttons" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: ĐẤU TRƯỜNG AI ==================== -->
+    <section id="tab-arena" class="tab-section hidden fade-in space-y-5">
+      <!-- Banner cảnh báo luôn hiển thị -->
+      <div class="rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex items-center gap-3 text-amber-900 text-sm">
+        <span class="text-lg shrink-0">🤖</span>
+        <span class="font-semibold">Bạn đang trò chuyện với AI. Nhân vật và tổ chức trong tình huống là giả định.</span>
+        <span class="ml-auto hidden sm:inline text-xs font-medium text-amber-700">Không nhập SĐT / CCCD thật</span>
+      </div>
+
+      <!-- Chọn tình huống -->
+      <div class="bg-white rounded-2xl p-4 border border-emerald-100 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-1">
+          <label for="scenario-select" class="text-sm font-bold text-brand-dark shrink-0">Chọn tình huống:</label>
+          <select id="scenario-select" onchange="openScenario(this.value)" class="flex-1 max-w-xl rounded-xl border border-gray-200 px-3 py-2 text-sm font-semibold text-gray-800 focus:outline-none focus:ring-2 focus:ring-brand-dark bg-gray-50"></select>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-bold text-gray-500">
+          <span id="arena-meta-time" class="px-2.5 py-1 rounded-full bg-brand-light text-brand-dark">12 phút</span>
+          <span id="arena-meta-level" class="px-2.5 py-1 rounded-full bg-blue-50 text-accent-blue">Bậc 1</span>
+        </div>
+      </div>
+
+      <!-- Khung 2 cột: Bối cảnh & Chat AI -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Cột trái: Bối cảnh & Dữ liệu -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white rounded-3xl p-5 border border-emerald-100 shadow-xs space-y-4">
+            <div>
+              <div id="arena-id" class="text-xs font-extrabold text-brand-dark uppercase tracking-wider">TH01</div>
+              <h3 id="arena-title" class="text-xl font-extrabold text-gray-900 mt-0.5">Ngày đầu ở phòng Bảo đảm chất lượng</h3>
+            </div>
+            <div class="text-sm space-y-2">
+              <div class="p-3 rounded-xl bg-gray-50 border border-gray-100">
+                <div class="text-xs font-bold text-gray-500 uppercase">Vai của AI</div>
+                <div id="arena-role-ai" class="font-semibold text-gray-800 mt-0.5"></div>
+              </div>
+              <div class="p-3 rounded-xl bg-brand-light/70 border border-brand-mint/40">
+                <div class="text-xs font-bold text-brand-dark uppercase">Vai của bạn</div>
+                <div id="arena-role-user" class="font-semibold text-gray-800 mt-0.5"></div>
+              </div>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-gray-500 uppercase mb-1.5">Bối cảnh</div>
+              <p id="arena-context" class="text-sm text-gray-700 leading-relaxed"></p>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-gray-500 uppercase mb-1.5">Dữ liệu tình huống</div>
+              <ul id="arena-data" class="space-y-2 text-sm text-gray-700"></ul>
+            </div>
+            <div class="p-3 rounded-xl bg-blue-50 border border-blue-100 text-sm">
+              <div class="text-xs font-bold text-accent-blue uppercase mb-0.5">Nhiệm vụ & Sản phẩm</div>
+              <div id="arena-task" class="font-semibold text-gray-800"></div>
+              <div class="text-xs text-blue-700 mt-1">Sản phẩm: <span id="arena-product" class="font-bold"></span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Cột phải: Đấu trường Chat 3 lượt -->
+        <div class="lg:col-span-7 flex flex-col bg-white rounded-3xl border border-emerald-100 shadow-xs overflow-hidden">
+          <!-- Header Chat -->
+          <div class="px-5 py-3.5 bg-brand-dark text-white flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-brand-mint text-brand-darker font-extrabold flex items-center justify-center">AI</div>
+              <div>
+                <div id="chat-header-name" class="font-bold text-sm">Nhân vật AI</div>
+                <div class="text-[11px] text-brand-mint">Lượt <span id="arena-turn-num">1</span>/3</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="showHintModal()" id="btn-hint" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-amber-950 text-xs font-extrabold transition flex items-center gap-1">
+                💡 Gợi ý
+              </button>
+              <button onclick="resetArenaChat()" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition">
+                Chơi lại
+              </button>
+            </div>
+          </div>
+
+          <!-- Vùng tin nhắn -->
+          <div id="arena-messages" class="p-5 space-y-4 min-h-[340px] max-h-[500px] overflow-y-auto bg-[#F8FCFA]"></div>
+
+          <!-- Ô nhập trả lời -->
+          <div id="arena-input-area" class="p-4 border-t border-gray-100 bg-white">
+            <div class="flex gap-2">
+              <textarea id="arena-user-input" rows="2" placeholder="Nhập câu trả lời của bạn (nên viết rõ lý do để có căn cứ chấm)..." class="flex-1 rounded-2xl border border-gray-200 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-dark resize-none"></textarea>
+              <button onclick="sendArenaMessage()" class="px-5 py-2.5 rounded-2xl bg-brand-dark hover:bg-brand-darker text-white font-bold text-sm transition shrink-0 self-end shadow-sm">
+                Gửi
+              </button>
+            </div>
+            <p class="text-[11px] text-gray-400 mt-2">Nhấn Enter để gửi, Shift + Enter để xuống dòng. Lưu ý: nếu dùng gợi ý, tiêu chí lượt này tối đa mức 2.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trang kết quả & Rubric sau lượt 3 -->
+      <div id="arena-result-section" class="hidden bg-white rounded-3xl p-6 sm:p-8 border border-brand-mint shadow-md space-y-6 fade-in"></div>
+    </section>
+
+    <!-- ==================== TAB 5: HỒ SƠ & XẾP HẠNG ==================== -->
+    <section id="tab-profile" class="tab-section hidden fade-in space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Cột trái: Hồ sơ cá nhân & 6 miền năng lực số -->
+        <div class="lg:col-span-8 space-y-6">
+          <!-- Thẻ thông tin người dùng -->
+          <div class="bg-gradient-to-r from-brand-dark to-[#147457] text-white rounded-3xl p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+            <div class="flex items-center gap-4">
+              <div class="w-16 h-16 rounded-2xl bg-brand-mint text-brand-darker font-extrabold text-2xl flex items-center justify-center shadow-inner">TH</div>
+              <div>
+                <div class="text-xs font-semibold text-brand-mint uppercase tracking-wider">Hồ sơ năng lực số</div>
+                <h2 id="profile-name" class="text-2xl font-extrabold">Vũ Thị Thu Hà</h2>
+                <div class="flex flex-wrap items-center gap-2 mt-1 text-xs font-semibold text-emerald-100">
+                  <span class="px-2.5 py-0.5 rounded-full bg-white/15">Bậc <span id="profile-level">3</span> • <span id="profile-title">Practitioner I</span></span>
+                  <span class="px-2.5 py-0.5 rounded-full bg-amber-400/25 text-amber-200">🔥 Chuỗi <span id="profile-streak">12</span> ngày</span>
+                </div>
+              </div>
+            </div>
+            <div class="flex gap-4 sm:text-right">
+              <div>
+                <div class="text-xs text-emerald-200">XP tuần này</div>
+                <div id="profile-xp-week" class="text-2xl font-extrabold text-brand-mint">640</div>
+              </div>
+              <div class="border-l border-white/20 pl-4">
+                <div class="text-xs text-emerald-200">Tổng XP</div>
+                <div id="profile-xp-total" class="text-2xl font-extrabold">2.180</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3 Trụ cột -->
+          <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-xs">
+            <h3 class="text-lg font-extrabold text-brand-dark mb-4">Tiến độ theo 3 trụ cột năng lực</h3>
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span>Năng lực số (KS)</span>
+                  <span class="text-accent-blue">Bậc 3 / 8</span>
+                </div>
+                <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-accent-blue rounded-full" style="width: 37.5%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span>Kỹ năng mềm (KM)</span>
+                  <span class="text-brand-dark">Bậc 4 / 8</span>
+                </div>
+                <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-brand-dark rounded-full" style="width: 50%"></div>
+                </div>
+              </div>
+              <div>
+                <div class="flex justify-between text-sm font-bold mb-1">
+                  <span>Kỹ năng nghề nghiệp (KN)</span>
+                  <span class="text-accent-amber">Bậc 3 / 8</span>
+                </div>
+                <div class="w-full h-3 bg-gray-100 rounded-full overflow-hidden">
+                  <div class="h-full bg-accent-amber rounded-full" style="width: 37.5%"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bản đồ 6 miền năng lực số -->
+          <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-xs">
+            <h3 class="text-lg font-extrabold text-brand-dark mb-4">Bản đồ 6 miền năng lực số (Thông tư 02/2025/TT-BGDĐT)</h3>
+            <div id="digital-domains-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Huy hiệu -->
+          <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-xs">
+            <h3 class="text-lg font-extrabold text-brand-dark mb-4">Bộ sưu tập Huy hiệu</h3>
+            <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- Cột phải: Bảng xếp hạng Top 5 & Gói dịch vụ -->
+        <div class="lg:col-span-4 space-y-6">
+          <!-- Bảng xếp hạng -->
+          <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-xs">
+            <div class="flex items-center justify-between mb-1">
+              <h3 class="text-lg font-extrabold text-brand-dark">🏆 Top 5 tuần này</h3>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">XP tuần</span>
+            </div>
+            <p class="text-xs text-gray-500 mb-4">Làm mới vào thứ Hai. XP cho biết mức độ chăm luyện, không phải năng lực.</p>
+            <div id="leaderboard-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Gói dịch vụ -->
+          <div class="bg-white rounded-3xl p-6 border border-emerald-100 shadow-xs space-y-3">
+            <h3 class="text-lg font-extrabold text-brand-dark">Gói dịch vụ NextU</h3>
+            <div class="p-3.5 rounded-2xl bg-brand-light border border-brand-mint">
+              <div class="flex justify-between items-center">
+                <span class="font-extrabold text-brand-dark text-sm">Cơ bản</span>
+                <span class="text-xs font-extrabold px-2 py-0.5 rounded-full bg-white text-brand-dark">Miễn phí</span>
+              </div>
+              <p class="text-xs text-gray-600 mt-1">Bài đầu vào, Bậc 1–2, tình huống TH03, 20 lượt mỗi ngày.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-blue-50 border border-blue-200">
+              <div class="flex justify-between items-center">
+                <span class="font-extrabold text-accent-blue text-sm">Nâng cao</span>
+                <span class="text-xs font-extrabold text-accent-blue">59.000đ/tháng</span>
+              </div>
+              <p class="text-xs text-gray-600 mt-1">Bậc 1–6, AI hỗ trợ chi tiết, theo dõi tiến độ học tập.</p>
+            </div>
+            <div class="p-3.5 rounded-2xl bg-purple-50 border border-purple-200">
+              <div class="flex justify-between items-center">
+                <span class="font-extrabold text-accent-purple text-sm">Chuyên sâu</span>
+                <span class="text-xs font-extrabold text-accent-purple">129.000đ/tháng</span>
+              </div>
+              <p class="text-xs text-gray-600 mt-1">Đủ 8 bậc, lộ trình cá nhân hóa, xuất hồ sơ năng lực PDF.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-emerald-100 py-5 px-4 text-center text-xs text-gray-500 mt-10">
+    <p class="font-semibold text-brand-dark">NextU – Nâng cấp kỹ năng, Mở khóa sự nghiệp</p>
+    <p class="mt-1">Bản demo tương tác. Kết quả do AI chấm theo Rubric của NextU, phản ánh quá trình luyện tập, không thay thế văn bằng hay chứng chỉ.</p>
+  </footer>
+
+  <!-- ==================== DỮ LIỆU MẪU TÍCH HỢP & LOGIC ỨNG DỤNG ==================== -->
+  <script>
+    // Dữ liệu mẫu cốt lõi nhúng sẵn để mở file HTML lên là chạy ngay
+    const EMBEDDED_DATA = {
+      thong_tin: {
+        ten: "NextU",
+        khau_hieu: "Nâng cấp kỹ năng – Mở khóa sự nghiệp",
+        nganh_thi_diem: "Quản trị chất lượng giáo dục",
+        phien_ban: "1.0",
+        cap_nhat: "2026-12-28"
+      },
+      tru_cot: { KS: "Năng lực số", KM: "Kỹ năng mềm", KN: "Kỹ năng nghề nghiệp" },
+      mien_nang_luc_so: {
+        "1": "Khai thác dữ liệu và thông tin",
+        "2": "Giao tiếp và hợp tác trong môi trường số",
+        "3": "Sáng tạo nội dung số",
+        "4": "An toàn",
+        "5": "Giải quyết vấn đề",
+        "6": "Ứng dụng trí tuệ nhân tạo"
+      },
+      linh_vat: {
+        ten: "Nexi",
+        cau_thoai: [
+          { khi: "Chào lần đầu", noi: "Chào bạn, mình là Nexi! Mình đi bộ hơi chậm nhưng gợi ý thì khá nhanh." },
+          { khi: "Trước tình huống", noi: "Đọc kỹ dữ liệu nhé. Có một chi tiết nhỏ rất quan trọng đấy." },
+          { khi: "Trả lời đúng", noi: "Chuẩn rồi! Bạn nói được cả lý do nữa thì tuyệt." },
+          { khi: "Trả lời sai", noi: "Chưa đúng, nhưng giờ bạn đã biết mình cần xem lại chỗ nào." },
+          { khi: "Đạt bậc mới", noi: "Lên bậc rồi! Khăn của mình vừa thêm một sọc mới này." }
+        ]
+      },
+      huy_hieu: [
+        { ten: "Bước chân đầu tiên", bieu_tuong: "👣", dieu_kien: "Hoàn thành bài đầu vào" },
+        { ten: "Người kiểm chứng", bieu_tuong: "🔍", dieu_kien: "Đạt mức 3 nhóm 1.1 / 1.2" },
+        { ten: "Lá chắn dữ liệu", bieu_tuong: "🛡️", dieu_kien: "Đạt mức 3 tiêu chí bảo mật" },
+        { ten: "Người lắng nghe", bieu_tuong: "🎧", dieu_kien: "Đạt mức 3 tiêu chí đồng cảm" },
+        { ten: "Bình tĩnh trước bão", bieu_tuong: "⚓", dieu_kien: "Đạt TH07 không dùng gợi ý" },
+        { ten: "Bạn đồng hành AI", bieu_tuong: "🤖", dieu_kien: "Đạt mức 3 tiêu chí 6.3" },
+        { ten: "Ngọn lửa 7 ngày", bieu_tuong: "🔥", dieu_kien: "Giữ chuỗi học 7 ngày" },
+        { ten: "Người dẫn dắt", bieu_tuong: "🌟", dieu_kien: "Đạt Bậc 8" }
+      ],
+      du_lieu_mau: {
+        nguoi_dung: { ten: "Vũ Thị Thu Hà", bac: 3, danh_hieu: "Practitioner I", streak: 12, xp_tuan: 640, xp_tong: 2180 },
+        top5: [
+          { hang: 1, ten: "Hoàng Gia Bảo", xp: 910 },
+          { hang: 2, ten: "Đỗ Khánh Linh", xp: 785 },
+          { hang: 3, ten: "Vũ Thị Thu Hà", xp: 640 },
+          { hang: 4, ten: "Phan Nhật Minh", xp: 595 },
+          { hang: 5, ten: "Bùi Thảo My", xp: 480 }
+        ]
+      },
+      dau_vao: {
+        cau_hoi: [
+          { id: "P01", loai: "chon_mot", tru_cot: "KS", nang_luc: "1.1", cau_hoi: "Bạn cần tìm quy định hiện hành về kiểm định chất lượng chương trình đào tạo đại học. Cách nào phù hợp nhất?", lua_chon: [{ id: "A", noi_dung: "Mở kết quả đầu tiên trên Google" }, { id: "B", noi_dung: "Hỏi chatbot AI rồi chép số hiệu" }, { id: "C", noi_dung: "Tìm theo tên/số hiệu, mở trang văn bản pháp luật xem ngày và hiệu lực" }, { id: "D", noi_dung: "Dùng lại văn bản trong tiểu luận khóa trước" }], dap_an: ["C"], giai_thich: "Văn bản pháp luật có thể đã sửa đổi/thay thế nên phải kiểm tra hiệu lực tại nguồn." },
+          { id: "P05", loai: "chon_mot", tru_cot: "KM", nang_luc: "Đọc hiểu yêu cầu", cau_hoi: "Trưởng phòng nhắn: “Chiều nay em gửi chị danh sách minh chứng còn thiếu nhé.” Bạn chưa rõ tiêu chuẩn nào. Bạn làm gì trước?", lua_chon: [{ id: "A", noi_dung: "Hỏi lại ngắn gọn phạm vi và mốc giờ, báo mình đang bắt đầu" }, { id: "B", noi_dung: "Đợi đến chiều nhắc lại mới hỏi" }, { id: "C", noi_dung: "Rà soát hết mọi tiêu chuẩn dù trễ giờ" }, { id: "D", noi_dung: "Im lặng làm theo cách mình hiểu" }], dap_an: ["A"], giai_thich: "Làm rõ phạm vi và thời hạn từ đầu giúp tránh làm sai hoặc trễ việc." },
+          { id: "P09", loai: "chon_mot", tru_cot: "KN", nang_luc: "Kiến thức cơ sở", cau_hoi: "Trong kiểm định chất lượng, “minh chứng” dùng để làm gì?", lua_chon: [{ id: "A", noi_dung: "Xác nhận hoạt động đã diễn ra, làm căn cứ đánh giá tiêu chí" }, { id: "B", noi_dung: "Thay thế phần phân tích trong báo cáo" }, { id: "C", noi_dung: "Quảng bá thành tích nhà trường" }, { id: "D", noi_dung: "Ghi ý kiến riêng người viết" }], dap_an: ["A"], giai_thich: "Minh chứng gắn với tiêu chí cụ thể và phải có nguồn gốc rõ ràng (Thông tư 04/2025/TT-BGDĐT)." },
+          { id: "P02", loai: "chon_mot", tru_cot: "KS", nang_luc: "6.1", cau_hoi: "Hiện tượng “ảo giác” (hallucination) của AI tạo sinh là gì?", lua_chon: [{ id: "A", noi_dung: "AI trả lời chậm do quá tải" }, { id: "B", noi_dung: "AI từ chối trả lời câu hỏi vi phạm" }, { id: "C", noi_dung: "AI hiển thị ảnh mờ" }, { id: "D", noi_dung: "AI đưa thông tin nghe hợp lý nhưng sai hoặc không có thật" }], dap_an: ["D"], giai_thich: "AI tạo sinh dự đoán câu chữ nên có thể tự tạo ra số liệu/trích dẫn không tồn tại." },
+          { id: "P06", loai: "chon_mot", tru_cot: "KM", nang_luc: "Tự nhận thức", cau_hoi: "Bạn nhận nhận xét: “Phần phân tích còn chung chung.” Phản ứng nào giúp tiến bộ nhất?", lua_chon: [{ id: "A", noi_dung: "Nhờ AI viết lại toàn bộ rồi nộp" }, { id: "B", noi_dung: "Giải thích đề khó" }, { id: "C", noi_dung: "Viết dài thêm mỗi đoạn" }, { id: "D", noi_dung: "Xem lại chỗ thiếu số liệu và hỏi ví dụ cụ thể" }], dap_an: ["D"], giai_thich: "Xác định đúng điểm yếu và xin ví dụ cụ thể giúp bạn biết chính xác cần sửa gì." },
+          { id: "P10", loai: "chon_mot", tru_cot: "KN", nang_luc: "Kiến thức cơ sở", cau_hoi: "“Chuẩn đầu ra” của chương trình đào tạo mô tả điều gì?", lua_chon: [{ id: "A", noi_dung: "Điểm tối thiểu xét tuyển" }, { id: "B", noi_dung: "Số lượng sinh viên tốt nghiệp" }, { id: "C", noi_dung: "Yêu cầu phẩm chất, năng lực người học đạt được khi tốt nghiệp" }, { id: "D", noi_dung: "Danh sách học phần và số tín chỉ" }], dap_an: ["C"], giai_thich: "Chuẩn đầu ra nói về điều người học làm được khi tốt nghiệp." },
+          { id: "P03", loai: "chon_mot", tru_cot: "KS", nang_luc: "1.2", cau_hoi: "Khoa gửi phiếu cho 400 SV, 12 người trả lời và 11 hài lòng. Nhận định nào đúng?", lua_chon: [{ id: "A", noi_dung: "Khoa làm rất tốt" }, { id: "B", noi_dung: "Khảo sát thất bại, cần xóa hết" }, { id: "C", noi_dung: "Chưa thể kết luận cho cả khoa vì mới 3% trả lời" }, { id: "D", noi_dung: "Khoảng 92% sinh viên toàn khoa hài lòng" }], dap_an: ["C"], giai_thich: "12/400 = 3%. Tỷ lệ phản hồi quá thấp không đại diện cho cả khoa." },
+          { id: "P07", loai: "chon_mot", tru_cot: "KM", nang_luc: "Đồng cảm", cau_hoi: "Sinh viên bực vì báo hỏng máy chiếu 2 lần chưa xử lý. Câu mở đầu nào tốt nhất?", lua_chon: [{ id: "A", noi_dung: "“Việc này không thuộc bộ phận mình.”" }, { id: "B", noi_dung: "“Bạn báo 2 lần vẫn hỏng, bực là phải. Cho mình xin số phòng chuyển xử lý ngay.”" }, { id: "C", noi_dung: "“Rất tiếc, mong bạn chờ thêm.”" }, { id: "D", noi_dung: "“Bình tĩnh nhé, phòng nào cũng hỏng.”" }], dap_an: ["B"], giai_thich: "Nhắc đúng vấn đề, công nhận cảm xúc và đưa bước tiếp theo." },
+          { id: "P11", loai: "chon_mot", tru_cot: "KN", nang_luc: "Giải quyết vấn đề", cau_hoi: "Câu hỏi “Giảng viên có nhiệt tình và giỏi chuyên môn không?” mắc lỗi gì?", lua_chon: [{ id: "A", noi_dung: "Dùng từ chuyên ngành" }, { id: "B", noi_dung: "Câu quá ngắn" }, { id: "C", noi_dung: "Không có lỗi" }, { id: "D", noi_dung: "Hỏi hai ý trong một câu" }], dap_an: ["D"], giai_thich: "Một câu chỉ nên hỏi một ý để người trả lời đánh giá chính xác." },
+          { id: "P04", loai: "chon_mot", tru_cot: "KS", nang_luc: "4.2", cau_hoi: "Muốn dùng AI tóm tắt biên bản phỏng vấn có họ tên và SĐT. Nên làm gì?", lua_chon: [{ id: "A", noi_dung: "Xóa thông tin nhận diện, dùng công cụ được phép, đối chiếu bản gốc" }, { id: "B", noi_dung: "Dán hết rồi xóa lịch sử chat" }, { id: "C", noi_dung: "Dán hết và dặn AI không lưu" }, { id: "D", noi_dung: "Chỉ xóa SĐT, giữ họ tên" }], dap_an: ["A"], giai_thich: "Họ tên và SĐT là dữ liệu cá nhân, cần loại bỏ trước khi đưa vào AI." },
+          { id: "P08", loai: "chon_mot", tru_cot: "KM", nang_luc: "Tư duy phân tích", cau_hoi: "Tỷ lệ trả lời giảm từ 70% xuống 40% khi phiếu tăng từ 15 lên 45 câu. Bước tiếp theo?", lua_chon: [{ id: "A", noi_dung: "Bỏ khảo sát" }, { id: "B", noi_dung: "Xem người trả lời dừng ở câu nào để kiểm chứng giả thuyết" }, { id: "C", noi_dung: "Gửi lại phiếu 45 câu nhiều lần" }, { id: "D", noi_dung: "Kết luận sinh viên lười" }], dap_an: ["B"], giai_thich: "Cần dữ liệu kiểm chứng giả thuyết trước khi chọn giải pháp." },
+          { id: "P12", loai: "chon_mot", tru_cot: "KN", nang_luc: "Giải quyết vấn đề", cau_hoi: "Để chứng minh có khảo sát định kỳ và cải tiến, nhóm chỉ nộp “Kế hoạch 2026”. Cần bổ sung gì?", lua_chon: [{ id: "A", noi_dung: "Thư cảm ơn sinh viên" }, { id: "B", noi_dung: "Kết quả khảo sát và tài liệu điều chỉnh theo góp ý" }, { id: "C", noi_dung: "Không cần bổ sung" }, { id: "D", noi_dung: "Thêm kế hoạch 2024, 2025" }], dap_an: ["B"], giai_thich: "Kế hoạch chỉ là dự định; cần bằng chứng đã thực hiện và đã cải tiến." }
+        ]
+      },
+      bac: [
+        { bac: 1, chang: 1, ten: "Explorer I", ten_chang: "Nền tảng", danh_hieu: "Người khám phá", muc_tieu: "Hiểu thuật ngữ cơ bản, tìm và lưu tài liệu đúng cách, giao tiếp phù hợp.", so_cau_dung_toi_thieu: 6, tinh_huong: ["TH01"], the_kien_thuc: [{ tieu_de: "Kiểm định trong 1 phút", noi_dung: "Quy trình 4 bước: tự đánh giá, đánh giá ngoài, thẩm định, công nhận." }, { tieu_de: "Đặt tên tệp chuẩn", noi_dung: "MãTiêuChí_NộiDung_Ngày_PhiênBản (ví dụ: TC8.5_BaoCaoKhaoSat_2026-06-15_v1)." }, { tieu_de: "Chọn đúng kênh gửi", noi_dung: "Hỏi 3 câu: Ai cần biết? Có thông tin cá nhân không? Có gấp không?" }], trac_nghiem: [{ id: "B1-01", loai: "chon_mot", cau_hoi: "Kiểm định chất lượng chương trình đào tạo là gì?", lua_chon: [{ id: "A", noi_dung: "Kỳ thi cuối khóa" }, { id: "B", noi_dung: "Thanh tra xử phạt" }, { id: "C", noi_dung: "Cuộc thi xếp hạng" }, { id: "D", noi_dung: "Đánh giá, công nhận mức độ đáp ứng bộ tiêu chuẩn" }], dap_an: ["D"], giai_thich: "Kiểm định đánh giá theo tiêu chuẩn và công nhận kết quả." }] },
+        { bac: 2, chang: 1, ten: "Explorer II", ten_chang: "Nền tảng", danh_hieu: "Người khám phá", muc_tieu: "Tự tra cứu văn bản còn hiệu lực, hiểu vì sao AI có thể sai.", so_cau_dung_toi_thieu: 6, tinh_huong: ["TH02"], the_kien_thuc: [{ tieu_de: "Văn bản còn hiệu lực?", noi_dung: "Kiểm tra ngày hiệu lực, văn bản sửa đổi và văn bản thay thế." }, { tieu_de: "AI trả lời bằng cách nào?", noi_dung: "AI ghép câu chữ theo xác suất nên có thể viết trôi chảy cả khi sai." }, { tieu_de: "Câu lệnh 3 phần", noi_dung: "Bối cảnh + Nhiệm vụ + Định dạng." }], trac_nghiem: [{ id: "B2-01", loai: "chon_mot", cau_hoi: "“Tiêu chí điều kiện” khác tiêu chí khác ở điểm nào?", lua_chon: [{ id: "A", noi_dung: "Bắt buộc phải đạt; không đạt thì cả tiêu chuẩn không đạt" }, { id: "B", noi_dung: "Do người học bình chọn" }, { id: "C", noi_dung: "Chỉ áp dụng lần đầu" }, { id: "D", noi_dung: "Được phép bỏ qua" }], dap_an: ["A"], giai_thich: "Theo Thông tư 04/2025/TT-BGDĐT có 10 tiêu chí điều kiện." }] },
+        { bac: 3, chang: 2, ten: "Practitioner I", ten_chang: "Ứng dụng", danh_hieu: "Người thực hành", muc_tieu: "Phát hiện và sửa lỗi phiếu khảo sát, đánh giá nguồn tin, phản hồi lịch sự.", so_cau_dung_toi_thieu: 5, tinh_huong: ["TH03", "TH04"], the_kien_thuc: [{ tieu_de: "4 lỗi phiếu khảo sát", noi_dung: "Hỏi 2 ý, từ dẫn dắt, khoảng số chồng nhau, thu thông tin cá nhân thừa." }, { tieu_de: "Trả lời người đang bực", noi_dung: "Nhắc đúng sự việc → xin lỗi cụ thể → nói việc làm được → hỏi điều cần nhất." }, { tieu_de: "Ghi nguồn chuẩn", noi_dung: "Cơ quan/tác giả, năm, tên tài liệu, số hiệu." }], trac_nghiem: [{ id: "B3-01", loai: "chon_mot", cau_hoi: "Câu khảo sát nào trung lập?", lua_chon: [{ id: "A", noi_dung: "Bạn có đồng ý tiêu chí mới rất rõ ràng không?" }, { id: "B", noi_dung: "Bạn thích điểm nào nhất ở tiêu chí rõ ràng này?" }, { id: "C", noi_dung: "Vì sao bạn hài lòng?" }, { id: "D", noi_dung: "Bạn đánh giá mức độ rõ ràng của tiêu chí thế nào? (1–5)" }], dap_an: ["D"], giai_thich: "Câu trung lập không giả định trước người trả lời đồng ý." }] },
+        { bac: 4, chang: 2, ten: "Practitioner II", ten_chang: "Ứng dụng", danh_hieu: "Người thực hành", muc_tieu: "Đọc đúng dữ liệu, trình bày trung thực, dùng AI bảo vệ dữ liệu cá nhân.", so_cau_dung_toi_thieu: 5, tinh_huong: ["TH05", "TH06"], the_kien_thuc: [{ tieu_de: "Tỷ lệ % của ai?", noi_dung: "Luôn hỏi: cỡ mẫu bao nhiêu, chiếm bao nhiêu %, có lệch mẫu không?" }, { tieu_de: "Ẩn danh gián tiếp", noi_dung: "Bỏ cả chi tiết khiến người đọc đoán ra ai (lớp, chức vụ, đặc điểm riêng)." }, { tieu_de: "Hỏi vì sao tới gốc", noi_dung: "Dừng lại khi câu trả lời là phỏng đoán không có dữ liệu." }], trac_nghiem: [{ id: "B4-01", loai: "chon_mot", cau_hoi: "Lớp A 4,6 (5/60 trả lời), Lớp B 4,1 (55/60 trả lời). Nhận định nào đúng?", lua_chon: [{ id: "A", noi_dung: "Lớp B có vấn đề" }, { id: "B", noi_dung: "Lớp A chắc chắn hài lòng hơn" }, { id: "C", noi_dung: "Hai lớp như nhau" }, { id: "D", noi_dung: "Kết quả lớp B đáng tin hơn" }], dap_an: ["D"], giai_thich: "Cần xem cỡ mẫu trước khi so sánh." }] },
+        { bac: 5, chang: 3, ten: "Problem Solver I", ten_chang: "Thành thạo", danh_hieu: "Người giải quyết vấn đề", muc_tieu: "Xử lý sự cố nhiều ràng buộc, phối hợp số, kiểm tra AI có hệ thống.", so_cau_dung_toi_thieu: 3, tinh_huong: ["TH07", "TH08"], the_kien_thuc: [{ tieu_de: "Khi sự cố xảy ra", noi_dung: "Nắm số liệu → xếp ưu tiên → chia việc → không làm giả minh chứng." }, { tieu_de: "Kiểm tra AI", noi_dung: "Lấy mẫu ngẫu nhiên, để người chấm độc lập rồi đối chiếu." }, { tieu_de: "Bảng theo dõi 5 cột", noi_dung: "Việc, người phụ trách, hạn, trạng thái, nơi lưu." }], trac_nghiem: [{ id: "B5-01", loai: "chon_mot", cau_hoi: "Đoàn đến sớm hơn 3 ngày. Việc nào làm đầu tiên?", lua_chon: [{ id: "A", noi_dung: "Than phiền qua email" }, { id: "B", noi_dung: "Bỏ phần chưa xong" }, { id: "C", noi_dung: "Bắt cả nhóm thức đêm" }, { id: "D", noi_dung: "Rà việc còn lại, xếp ưu tiên và phân công lại" }], dap_an: ["D"], giai_thich: "Khi điều kiện đổi, cần xếp ưu tiên lại ngay." }] },
+        { bac: 6, chang: 3, ten: "Problem Solver II", ten_chang: "Thành thạo", danh_hieu: "Người giải quyết vấn đề", muc_tieu: "So sánh phương án, ra quyết định trong giới hạn ngân sách, đúng bản quyền.", so_cau_dung_toi_thieu: 3, tinh_huong: ["TH09", "TH10"], the_kien_thuc: [{ tieu_de: "Tương quan ≠ Nhân quả", noi_dung: "Thử ở nhóm nhỏ có so sánh trước khi áp dụng đại trà." }, { tieu_de: "Giấy phép Creative Commons", noi_dung: "BY: ghi nguồn; NC: phi thương mại; SA: chia sẻ cùng giấy phép." }, { tieu_de: "Trình bày phương án", noi_dung: "Giải quyết gì, tốn bao nhiêu, đánh đổi gì, đo bằng gì." }], trac_nghiem: [{ id: "B6-01", loai: "chon_mot", cau_hoi: "Chỉnh sửa bộ Rubric giấy phép CC BY-NC-SA 4.0 thì điều nào đúng?", lua_chon: [{ id: "A", noi_dung: "Được bán lại nếu ghi tên" }, { id: "B", noi_dung: "Ghi nguồn, phi thương mại và chia sẻ cùng giấy phép" }, { id: "C", noi_dung: "Dùng tự do không cần ghi nguồn" }, { id: "D", noi_dung: "Cấm chỉnh sửa" }], dap_an: ["B"], giai_thich: "BY-NC-SA yêu cầu ghi nguồn, phi thương mại và cùng giấy phép." }] },
+        { bac: 7, chang: 4, ten: "Career-Ready I", ten_chang: "Làm chủ & Dẫn dắt", danh_hieu: "Sẵn sàng sự nghiệp", muc_tieu: "Lập và điều phối kế hoạch cải tiến hoàn chỉnh, phát triển thành viên.", so_cau_dung_toi_thieu: 3, tinh_huong: ["TH11"], the_kien_thuc: [{ tieu_de: "Mục tiêu đo được", noi_dung: "Chỉ số nào, từ mức nào lên mức nào, đến khi nào." }, { tieu_de: "Giao việc theo điểm mạnh", noi_dung: "Thêm 1 việc vừa sức để phát triển và đặt mốc ngắn." }, { tieu_de: "Cải tiến rồi mới số hóa", noi_dung: "Vẽ quy trình, bỏ bước thừa rồi mới chọn công cụ." }], trac_nghiem: [{ id: "B7-01", loai: "chon_mot", cau_hoi: "Trước khi số hóa quy trình góp ý, cần làm gì?", lua_chon: [{ id: "A", noi_dung: "Chuyển biểu mẫu sang PDF" }, { id: "B", noi_dung: "Thông báo áp dụng ngay" }, { id: "C", noi_dung: "Vẽ quy trình hiện tại, tìm bước thừa để cải tiến" }, { id: "D", noi_dung: "Mua phần mềm trước" }], dap_an: ["C"], giai_thich: "Cần cải tiến quy trình trước khi số hóa." }] },
+        { bac: 8, chang: 4, ten: "Career-Ready II", ten_chang: "Làm chủ & Dẫn dắt", danh_hieu: "Người dẫn dắt", muc_tieu: "Bảo vệ đề án trước nhiều bên, tạo đồng thuận và đảm bảo tính bền vững.", so_cau_dung_toi_thieu: 3, tinh_huong: ["TH12"], the_kien_thuc: [{ tieu_de: "Trả lời câu hỏi khó", noi_dung: "Công nhận điểm đúng → đưa dữ liệu → nói giới hạn → cách kiểm soát." }, { tieu_de: "Tạo đồng thuận", noi_dung: "Gọi đúng mối lo từng bên, thử nhỏ để có bằng chứng chung." }, { tieu_de: "Tính bền vững", noi_dung: "Tài liệu quy trình, người kế nhiệm, ngân sách định kỳ, chỉ số theo dõi." }], trac_nghiem: [{ id: "B8-01", loai: "chon_mot", cau_hoi: "Điều gì giúp đề án sống lâu sau khi nhóm sáng lập rời đi?", lua_chon: [{ id: "A", noi_dung: "Thêm tính năng trước bàn giao" }, { id: "B", noi_dung: "Trưởng nhóm giữ hết tài khoản" }, { id: "C", noi_dung: "Tài liệu quy trình, người kế nhiệm, ngân sách và chỉ số theo dõi" }, { id: "D", noi_dung: "Buổi tổng kết thật lớn" }], dap_an: ["C"], giai_thich: "Bền vững nghĩa là đề án không phụ thuộc vào vài cá nhân." }] }
+      ],
+      tinh_huong: [
+        {
+          id: "TH01", bac: 1, ten: "Ngày đầu ở phòng Bảo đảm chất lượng", phut: 12,
+          vai_ai: "Chị Linh, chuyên viên phòng Bảo đảm chất lượng", vai_nguoi_hoc: "Thực tập sinh, ngày làm việc đầu tiên",
+          boi_canh: "Trường ĐH Sông Xanh đang tự đánh giá chương trình đào tạo. Chị Linh nhờ bạn sắp xếp minh chứng cho tiêu chí 8.5 (mức độ hài lòng).",
+          du_lieu: ["scan001.pdf: Báo cáo kết quả khảo sát hài lòng 2025–2026, có số hiệu, ngày 15/6/2026 và chữ ký", "moi nhat (2).xlsx: Dữ liệu trả lời còn họ tên và SĐT sinh viên", "anh.jpg: Ảnh họp không ngày, không nội dung", "KH_khao_sat.docx: Bản nháp kế hoạch chưa ký"],
+          nhiem_vu: "Chọn minh chứng chính, đặt lại tên tệp và báo kết quả cho chị Linh.", san_pham: "Bảng danh mục minh chứng thu nhỏ (4 dòng)",
+          luot: ["Chào em! Trước khi bắt đầu, em thử nói bằng lời của em: “minh chứng” là gì và vì sao mình cần nó?", "Chị gửi em 4 tệp. Em chọn tệp nào làm minh chứng chính cho tiêu chí 8.5? Đặt lại tên thế nào và xử lý 3 tệp còn lại ra sao?", "Chị vào họp đây. Em nhắn chị kết quả tối đa 60 từ nhé. Em nhắn riêng hay nhắn vào nhóm chung 20 người?"],
+          su_co: null,
+          goi_y: ["Nghĩ tới thứ cho người khác xem để tin rằng việc đó đã diễn ra.", "Tên tệp nên có mã tiêu chí, nội dung và ngày. Để ý tệp nào chứa thông tin cá nhân.", "Tin nhắn nên có: tệp đã chọn, lý do, và việc cần chị Linh quyết định."],
+          tieu_chi: [
+            { ma: "TC1", ten: "Giải thích khái niệm minh chứng", muc: { "0": "Không trả lời/sai", "1": "Nói là tài liệu nhưng thiếu công dụng", "2": "Đúng: xác nhận hoạt động", "3": "Tự nói đúng, gắn tiêu chí & ví dụ" } },
+            { ma: "TC2", ten: "Chọn, đặt tên và sắp xếp tệp", muc: { "0": "Chọn sai minh chứng chính", "1": "Tên còn khó tìm", "2": "Đúng tên & hướng xử lý", "3": "Nêu quy tắc đặt tên dùng chung" } },
+            { ma: "TC3", ten: "Ứng xử & bảo vệ thông tin", muc: { "0": "Gửi SĐT vào nhóm chung", "1": "Nhắn riêng nhưng không nhắc bảo mật", "2": "Nhắn riêng, giới hạn quyền xem Excel", "3": "Đề xuất cách lưu an toàn" } }
+          ],
+          bai_mau: [{ loai: "tot", noi_dung: "(1) Minh chứng là tài liệu xác nhận một hoạt động đã diễn ra để làm căn cứ đánh giá tiêu chí. (2) Em chọn scan001.pdf, đổi tên thành TC8.5_BaoCaoKhaoSatHaiLong_2026-06-15.pdf. Tệp Excel có họ tên và SĐT nên giới hạn người xem. Ảnh cần bổ sung ngày, kế hoạch cần bản đã ký. (3) Em nhắn riêng chị để đảm bảo bảo mật thông tin." }]
+        },
+        {
+          id: "TH03", bac: 3, ten: "Phiếu khảo sát có vấn đề", phut: 15,
+          vai_ai: "Cô Hạnh, trưởng bộ môn", vai_nguoi_hoc: "Trợ lý khảo sát của bộ môn",
+          boi_canh: "Bộ môn sắp gửi phiếu khảo sát ghi “Khảo sát ẩn danh” cho 180 sinh viên. Cô Hạnh nhờ bạn xem lại trước khi gửi.",
+          du_lieu: ["Câu 1: Họ tên và mã SV (bắt buộc)", "Câu 2: Bạn đồng ý rằng giảng viên tuyệt vời rất nhiệt tình không?", "Câu 3: Học phần cập nhật và tài liệu đầy đủ không?", "Câu 4: Tự học (0–2 / 2–4 / 4–6 / trên 6)"],
+          nhiem_vu: "Tìm 4 lỗi, sửa từng câu và thuyết phục cô Hạnh lịch sự.", san_pham: "Phiếu khảo sát đã sửa",
+          luot: ["Em xem phiếu giúp cô. Có câu nào cần sửa không? Vì sao?", "Cô vẫn muốn giữ họ tên và mã SV để trao đổi riêng với bạn nào chê. Có gì không ổn đâu?", "Được rồi. Em gửi cô bản sửa của những câu có lỗi nhé."],
+          su_co: null,
+          goi_y: ["Có 4 câu có lỗi: ẩn danh, từ dẫn dắt, hỏi 2 ý, chồng khoảng.", "Nếu bắt buộc ghi tên, sinh viên có dám nói thật không?", "Mỗi câu chỉ hỏi 1 ý; khoảng số không chồng lên nhau."],
+          tieu_chi: [
+            { ma: "TC1", ten: "Phát hiện và sửa lỗi phiếu", muc: { "0": "Không tìm ra lỗi", "1": "Tìm 1-2 lỗi", "2": "Sửa đúng 3/4 lỗi", "3": "Sửa đúng cả 4 lỗi" } },
+            { ma: "TC2", ten: "Bảo vệ thông tin người trả lời", muc: { "0": "Đồng ý giữ họ tên", "1": "Phản đối chung chung", "2": "Nêu mâu thuẫn ẩn danh", "3": "Có phương án email tự nguyện" } }
+          ],
+          bai_mau: [{ loai: "tot", noi_dung: "Câu 1 mâu thuẫn ẩn danh -> đổi thành ô email tự nguyện cuối phiếu. Câu 2 bỏ từ 'tuyệt vời'. Câu 3 tách làm 2 câu 3a (nội dung) và 3b (tài liệu). Câu 4 sửa thành Dưới 2h / 2 đến dưới 4h / 4 đến dưới 6h / Từ 6h trở lên." }]
+        }
+      ]
+    };
+
+    // Biến trạng thái ứng dụng
+    let appData = structuredClone(EMBEDDED_DATA);
+    let currentTab = 'home';
+    let turnsLeft = 20;
+    let userXP = 2180;
+    let nexiQuoteIdx = 0;
+
+    // Trạng thái Bài đầu vào
+    let plAnswers = {};
+
+    // Trạng thái Bài học bậc
+    let activeLevel = null;
+    let lessonQuizState = {};
+
+    // Trạng thái Đấu trường AI
+    let activeScenario = null;
+    let arenaTurn = 0; // 0, 1, 2
+    let arenaHistory = [];
+    let arenaUsedHints = new Set();
+
+    // ==================== TIỆN ÍCH GIAO DIỆN ====================
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-brand-dark text-white border-brand-mint/40',
+        success: 'bg-emerald-700 text-white border-emerald-400',
+        warning: 'bg-amber-600 text-white border-amber-300',
+        error: 'bg-red-600 text-white border-red-300'
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-lg border text-sm font-medium fade-in flex items-center gap-2 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${msg}</span>`;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity 0.3s'; setTimeout(() => el.remove(), 300); }, 3600);
+    }
+
+    function openModal({ title, body, icon = '⚠️', confirmText = 'Đồng ý', onConfirm }) {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-icon').textContent = icon;
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').textContent = body;
+      const confirmBtn = document.getElementById('modal-confirm');
+      const cancelBtn = document.getElementById('modal-cancel');
+      confirmBtn.textContent = confirmText;
+
+      const close = () => { overlay.classList.add('hidden'); overlay.classList.remove('flex'); };
+      cancelBtn.onclick = close;
+      confirmBtn.onclick = () => { close(); if (onConfirm) onConfirm(); };
+
+      overlay.classList.remove('hidden');
+      overlay.classList.add('flex');
+    }
+
+    function addXP(amount) {
+      userXP += amount;
+      document.getElementById('header-xp').textContent = userXP.toLocaleString('vi-VN');
+    }
+
+    function spendTurn(cost) {
+      turnsLeft = Math.max(0, turnsLeft - cost);
+      document.getElementById('turns-left').textContent = turnsLeft;
+    }
+
+    function toggleMobileMenu() {
+      document.getElementById('mobile-nav').classList.toggle('hidden');
+    }
+
+    function navigate(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('bg-brand-light', 'text-brand-dark');
+          btn.classList.remove('text-gray-600', 'hover:bg-gray-50');
+        } else {
+          btn.classList.remove('bg-brand-light', 'text-brand-dark');
+          btn.classList.add('text-gray-600', 'hover:bg-gray-50');
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== NẠP DỮ LIỆU JSON ====================
+    function applyData(json, sourceLabel) {
+      try {
+        if (!json || !json.thong_tin || !json.bac || !json.tinh_huong) {
+          throw new Error('File JSON không đúng cấu trúc của NextU.');
+        }
+        appData = json;
+        document.getElementById('status-text').textContent = `Đã nạp thành công từ ${sourceLabel} (v${json.thong_tin.phien_ban} • ${json.bac.length} bậc • ${json.tinh_huong.length} tình huống).`;
+        document.getElementById('status-dot').className = 'w-2 h-2 rounded-full bg-emerald-300 inline-block';
+        document.getElementById('header-badge-text').textContent = json.thong_tin.nganh_thi_diem;
+        if (json.du_lieu_mau?.nguoi_dung?.xp_tong) {
+          userXP = json.du_lieu_mau.nguoi_dung.xp_tong;
+          document.getElementById('header-xp').textContent = userXP.toLocaleString('vi-VN');
+        }
+
+        renderPlacement();
+        renderRoadmap();
+        populateScenarioSelect();
+        renderProfile();
+        showToast(`Đã cập nhật dữ liệu từ ${sourceLabel}!`, 'success');
+      } catch (err) {
+        showToast(`Lỗi đọc dữ liệu: ${err.message}`, 'error');
+      }
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          applyData(parsed, file.name);
+        } catch (err) {
+          showToast('File JSON bị lỗi cú pháp, vui lòng kiểm tra lại.', 'error');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      event.target.value = '';
+    }
+
+    async function tryAutoFetchJSON() {
+      if (location.protocol === 'file:') return; // Tránh lỗi CORS khi mở trực tiếp file://
+      try {
+        const res = await fetch('./nextu_content.json');
+        if (res.ok) {
+          const data = await res.json();
+          applyData(data, 'nextu_content.json (tự động)');
+        }
+      } catch (_) {
+        // Im lặng giữ nguyên dữ liệu mẫu tích hợp sẵn
+      }
+    }
+
+    // ==================== TRANG CHỦ: NEXI ====================
+    function cycleNexiQuote() {
+      const quotes = appData.linh_vat?.cau_thoai || [];
+      if (!quotes.length) return;
+      nexiQuoteIdx = (nexiQuoteIdx + 1) % quotes.length;
+      document.getElementById('nexi-home-quote').textContent = `"${quotes[nexiQuoteIdx].noi}"`;
+    }
+
+    // ==================== TAB 2: BÀI ĐẦU VÀO ====================
+    function renderPlacement() {
+      const questions = appData.dau_vao?.cau_hoi || [];
+      document.getElementById('pl-total').textContent = questions.length;
+      const container = document.getElementById('pl-questions-list');
+      container.innerHTML = '';
+
+      questions.forEach((q, idx) => {
+        const pillColor = q.tru_cot === 'KS' ? 'bg-blue-50 text-accent-blue' : q.tru_cot === 'KM' ? 'bg-emerald-50 text-brand-dark' : 'bg-amber-50 text-accent-amber';
+        const selected = plAnswers[q.id];
+        const card = document.createElement('div');
+        card.className = 'p-5 rounded-2xl border border-gray-200 bg-gray-50/40 space-y-3';
+        card.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-gray-500">CÂU ${idx + 1} (${q.id})</span>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full ${pillColor}">${appData.tru_cot[q.tru_cot] || q.tru_cot} • ${q.nang_luc}</span>
+          </div>
+          <p class="font-bold text-gray-900 text-sm sm:text-base">${q.cau_hoi}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${q.lua_chon.map(opt => {
+              const isPicked = selected === opt.id;
+              let btnStyle = 'bg-white border-gray-200 text-gray-700 hover:border-brand-dark';
+              if (isPicked) {
+                const isCorrect = q.dap_an.includes(opt.id);
+                btnStyle = isCorrect ? 'bg-emerald-50 border-emerald-500 text-emerald-900' : 'bg-red-50 border-red-400 text-red-900';
+              }
+              return `
+                <button onclick="pickPlacementAnswer('${q.id}', '${opt.id}')" class="text-left p-3 rounded-xl border-2 text-sm font-medium transition flex items-start gap-2 ${btnStyle}">
+                  <span class="font-extrabold shrink-0">${opt.id}.</span>
+                  <span>${opt.noi_dung}</span>
+                </button>`;
+            }).join('')}
+          </div>
+          ${selected ? `
+            <div class="p-3 rounded-xl text-xs sm:text-sm ${q.dap_an.includes(selected) ? 'bg-emerald-100/70 text-emerald-900' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+              <strong>${q.dap_an.includes(selected) ? '✅ Chính xác!' : `❌ Chưa đúng (Đáp án: ${q.dap_an.join(', ')}).`}</strong> ${q.giai_thich}
+            </div>` : ''}
+        `;
+        container.appendChild(card);
+      });
+
+      const answeredCount = Object.keys(plAnswers).length;
+      document.getElementById('pl-answered').textContent = answeredCount;
+      const pct = questions.length ? Math.round((answeredCount / questions.length) * 100) : 0;
+      document.getElementById('pl-progress-bar').style.width = `${pct}%`;
+    }
+
+    function pickPlacementAnswer(qId, optId) {
+      if (plAnswers[qId] === optId) return;
+      const isFirstTime = !plAnswers[qId];
+      plAnswers[qId] = optId;
+      if (isFirstTime) {
+        const q = appData.dau_vao.cau_hoi.find(x => x.id === qId);
+        if (q && q.dap_an.includes(optId)) addXP(10);
+      }
+      renderPlacement();
+    }
+
+    function resetPlacement() {
+      plAnswers = {};
+      document.getElementById('pl-result-box').classList.add('hidden');
+      renderPlacement();
+      showToast('Đã làm mới bài đầu vào.', 'info');
+    }
+
+    function submitPlacement() {
+      const questions = appData.dau_vao?.cau_hoi || [];
+      const score = { KS: 0, KM: 0, KN: 0 };
+      questions.forEach(q => {
+        if (q.dap_an.includes(plAnswers[q.id])) score[q.tru_cot] = (score[q.tru_cot] || 0) + 1;
+      });
+      const toLevel = (c) => (c >= 4 ? 3 : c >= 2 ? 2 : 1);
+      const levels = { KS: toLevel(score.KS), KM: toLevel(score.KM), KN: toLevel(score.KN) };
+      const startLevel = Math.min(levels.KS, levels.KM, levels.KN);
+      const sorted = Object.entries(score).sort((a, b) => b[1] - a[1]);
+      const strong = appData.tru_cot[sorted[0][0]];
+      const weak = appData.tru_cot[sorted[sorted.length - 1][0]];
+
+      const box = document.getElementById('pl-result-box');
+      box.classList.remove('hidden');
+      box.innerHTML = `
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="text-xs font-bold text-brand-mint uppercase tracking-wider">Kết quả đánh giá đầu vào</div>
+            <h3 class="text-2xl font-extrabold mt-1">Bạn bắt đầu ở Bậc ${startLevel}</h3>
+            <p class="text-sm text-emerald-50 mt-1">Điểm mạnh: <strong>${strong}</strong> • Nên luyện thêm: <strong>${weak}</strong></p>
+          </div>
+          <div class="flex flex-wrap gap-2 text-xs font-bold">
+            <span class="px-3 py-2 rounded-xl bg-white/15">KS: ${score.KS}/4 (Bậc ${levels.KS})</span>
+            <span class="px-3 py-2 rounded-xl bg-white/15">KM: ${score.KM}/4 (Bậc ${levels.KM})</span>
+            <span class="px-3 py-2 rounded-xl bg-white/15">KN: ${score.KN}/4 (Bậc ${levels.KN})</span>
+          </div>
+        </div>
+        <div class="mt-4">
+          <button onclick="navigate('roadmap'); openLesson(${startLevel})" class="px-5 py-2.5 rounded-xl bg-brand-mint text-brand-darker font-extrabold text-sm hover:bg-white transition">
+            Vào học Bậc ${startLevel} ngay →
+          </button>
+        </div>
+      `;
+      box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast(`Hoàn thành bài đầu vào! Bậc bắt đầu: Bậc ${startLevel}`, 'success');
+    }
+
+    // ==================== TAB 3: BẢN ĐỒ 8 BẬC & BÀI HỌC ====================
+    function renderRoadmap() {
+      const grid = document.getElementById('roadmap-grid');
+      grid.innerHTML = '';
+      const userLevel = appData.du_lieu_mau?.nguoi_dung?.bac || 3;
+
+      appData.bac.forEach(b => {
+        const isDone = b.bac < userLevel;
+        const isCurrent = b.bac === userLevel;
+        const statusBadge = isDone
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">Đã đạt</span>'
+          : isCurrent
+          ? '<span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">Đang luyện</span>'
+          : '<span class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold">Mở (Demo)</span>';
+
+        const card = document.createElement('button');
+        card.onclick = () => openLesson(b.bac);
+        card.className = `text-left p-5 rounded-3xl border-2 transition flex flex-col justify-between bg-white hover:shadow-md ${isCurrent ? 'border-amber-400 shadow-sm' : isDone ? 'border-emerald-200' : 'border-gray-100 hover:border-brand-mint'}`;
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="w-10 h-10 rounded-xl ${isDone ? 'bg-brand-dark text-white' : isCurrent ? 'bg-amber-400 text-amber-950' : 'bg-brand-light text-brand-dark'} font-extrabold flex items-center justify-center text-lg">${b.bac}</span>
+              ${statusBadge}
+            </div>
+            <div class="text-[11px] font-bold text-emerald-700 uppercase">Chặng ${b.chang}: ${b.ten_chang}</div>
+            <h3 class="text-lg font-extrabold text-gray-900 mt-0.5">${b.ten}</h3>
+            <p class="text-xs text-gray-500 font-semibold mb-2">${b.danh_hieu}</p>
+            <p class="text-xs text-gray-600 leading-relaxed line-clamp-3">${b.muc_tieu}</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-brand-dark">
+            <span>${b.the_kien_thuc.length} thẻ • ${b.trac_nghiem.length} câu</span>
+            <span>Mở bài →</span>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openLesson(bacNum) {
+      const b = appData.bac.find(x => x.bac === bacNum);
+      if (!b) return;
+      activeLevel = b;
+      lessonQuizState = {};
+
+      document.getElementById('lesson-badge').textContent = `Bậc ${b.bac}`;
+      document.getElementById('lesson-stage').textContent = `Chặng ${b.chang}: ${b.ten_chang}`;
+      document.getElementById('lesson-title').textContent = `${b.ten} – ${b.danh_hieu}`;
+      document.getElementById('lesson-goal').textContent = b.muc_tieu;
+      document.getElementById('lesson-quiz-req').textContent = b.so_cau_dung_toi_thieu || 1;
+
+      // 3 thẻ kiến thức
+      const cardsEl = document.getElementById('lesson-cards');
+      cardsEl.innerHTML = b.the_kien_thuc.map((c, i) => `
+        <div class="p-4 rounded-2xl bg-blue-50/60 border border-blue-100">
+          <div class="text-xs font-extrabold text-accent-blue mb-1">Thẻ ${i + 1}</div>
+          <h5 class="font-bold text-gray-900 text-sm mb-1.5">${c.tieu_de}</h5>
+          <p class="text-xs sm:text-sm text-gray-700 leading-relaxed">${c.noi_dung}</p>
+        </div>
+      `).join('');
+
+      renderLessonQuiz();
+
+      // Nút tình huống
+      const scBtns = document.getElementById('lesson-scenario-buttons');
+      scBtns.innerHTML = (b.tinh_huong || []).map(scId => {
+        const sc = appData.tinh_huong.find(s => s.id === scId);
+        const label = sc ? `${scId}: ${sc.ten}` : `Mở ${scId}`;
+        return `<button onclick="openScenario('${scId}')" class="px-4 py-2.5 rounded-xl bg-brand-dark text-white text-xs sm:text-sm font-bold hover:bg-brand-darker transition shadow-sm">🎭 ${label}</button>`;
+      }).join('');
+
+      const box = document.getElementById('lesson-detail-container');
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    function renderLessonQuiz() {
+      const b = activeLevel;
+      if (!b) return;
+      const list = document.getElementById('lesson-quiz-list');
+      let correctCount = 0;
+
+      list.innerHTML = b.trac_nghiem.map((q, idx) => {
+        const picked = lessonQuizState[q.id];
+        const isAnswered = Array.isArray(picked) ? picked.length > 0 : Boolean(picked);
+        let isCorrect = false;
+        if (q.loai === 'chon_nhieu' && Array.isArray(picked)) {
+          isCorrect = picked.length === q.dap_an.length && q.dap_an.every(a => picked.includes(a));
+        } else if (q.loai === 'sap_xep' && Array.isArray(picked)) {
+          isCorrect = picked.join(',') === q.dap_an.join(',');
+        } else {
+          isCorrect = picked && q.dap_an.includes(picked);
+        }
+        if (isAnswered && isCorrect) correctCount++;
+
+        const typeLabel = q.loai === 'chon_nhieu' ? 'Chọn nhiều' : q.loai === 'sap_xep' ? 'Sắp xếp thứ tự (chọn theo thứ tự)' : 'Chọn một';
+        const showResult = (q.loai === 'chon_mot' && picked) || (q.loai !== 'chon_mot' && Array.isArray(picked) && picked.length === q.dap_an.length);
+
+        return `
+          <div class="p-4 rounded-2xl border border-gray-200 bg-gray-50/40 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-extrabold text-gray-500">Câu ${idx + 1} • ${q.id}</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600">${typeLabel}</span>
+            </div>
+            <p class="font-bold text-gray-900 text-sm">${q.cau_hoi}</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              ${q.lua_chon.map(opt => {
+                const active = Array.isArray(picked) ? picked.includes(opt.id) : picked === opt.id;
+                const orderNum = (q.loai === 'sap_xep' && Array.isArray(picked)) ? picked.indexOf(opt.id) + 1 : 0;
+                return `
+                  <button onclick="pickLessonAnswer('${q.id}', '${opt.id}', '${q.loai}')" class="text-left p-2.5 rounded-xl border-2 text-xs sm:text-sm font-medium transition flex items-start gap-2 ${active ? 'bg-brand-light border-brand-dark text-brand-darker' : 'bg-white border-gray-200 text-gray-700 hover:border-brand-mint'}">
+                    <span class="font-extrabold shrink-0">${orderNum > 0 ? `#${orderNum}` : opt.id + '.'}</span>
+                    <span>${opt.noi_dung}</span>
+                  </button>`;
+              }).join('')}
+            </div>
+            ${showResult ? `
+              <div class="p-3 rounded-xl text-xs sm:text-sm ${isCorrect ? 'bg-emerald-100/70 text-emerald-900' : 'bg-amber-50 text-amber-900 border border-amber-200'}">
+                <strong>${isCorrect ? '✅ Chính xác!' : `❌ Chưa đúng (Đáp án: ${q.dap_an.join(' → ')}).`}</strong> ${q.giai_thich}
+              </div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('lesson-quiz-score').textContent = `Đã đúng: ${correctCount}/${b.trac_nghiem.length}`;
+    }
+
+    function pickLessonAnswer(qId, optId, type) {
+      if (type === 'chon_mot') {
+        lessonQuizState[qId] = optId;
+      } else {
+        const current = Array.isArray(lessonQuizState[qId]) ? [...lessonQuizState[qId]] : [];
+        const idx = current.indexOf(optId);
+        if (idx >= 0) current.splice(idx, 1);
+        else current.push(optId);
+        lessonQuizState[qId] = current;
+      }
+      renderLessonQuiz();
+    }
+
+    // ==================== TAB 4: ĐẤU TRƯỜNG AI ====================
+    function populateScenarioSelect() {
+      const sel = document.getElementById('scenario-select');
+      sel.innerHTML = appData.tinh_huong.map(s => `<option value="${s.id}">${s.id} (Bậc ${s.bac}) – ${s.ten}</option>`).join('');
+    }
+
+    function openScenario(scId) {
+      const sc = appData.tinh_huong.find(s => s.id === scId) || appData.tinh_huong[0];
+      if (!sc) return;
+      activeScenario = sc;
+      document.getElementById('scenario-select').value = sc.id;
+
+      document.getElementById('arena-id').textContent = sc.id;
+      document.getElementById('arena-title').textContent = sc.ten;
+      document.getElementById('arena-meta-time').textContent = `${sc.phut} phút`;
+      document.getElementById('arena-meta-level').textContent = `Bậc ${sc.bac}`;
+      document.getElementById('arena-role-ai').textContent = sc.vai_ai;
+      document.getElementById('arena-role-user').textContent = sc.vai_nguoi_hoc;
+      document.getElementById('arena-context').textContent = sc.boi_canh;
+      document.getElementById('arena-task').textContent = sc.nhiem_vu;
+      document.getElementById('arena-product').textContent = sc.san_pham;
+      document.getElementById('chat-header-name').textContent = sc.vai_ai.split(':')[0];
+
+      document.getElementById('arena-data').innerHTML = sc.du_lieu.map(d => `<li class="flex items-start gap-2"><span class="text-brand-dark font-bold">•</span><span>${d}</span></li>`).join('');
+
+      resetArenaChat();
+      navigate('arena');
+    }
+
+    function resetArenaChat() {
+      if (!activeScenario) return;
+      arenaTurn = 0;
+      arenaHistory = [];
+      arenaUsedHints = new Set();
+      document.getElementById('arena-result-section').classList.add('hidden');
+      document.getElementById('arena-input-area').classList.remove('hidden');
+      document.getElementById('btn-hint').disabled = false;
+      document.getElementById('arena-turn-num').textContent = '1';
+
+      const msgBox = document.getElementById('arena-messages');
+      msgBox.innerHTML = '';
+      appendChatBubble('ai', activeScenario.luot[0]);
+    }
+
+    function appendChatBubble(sender, text) {
+      const msgBox = document.getElementById('arena-messages');
+      const isAI = sender === 'ai';
+      const isHint = sender === 'hint';
+      const isIncident = isAI && text.includes('[Sự cố]');
+
+      const div = document.createElement('div');
+      div.className = `flex ${isAI || isHint ? 'justify-start' : 'justify-end'} fade-in`;
+
+      if (isHint) {
+        div.innerHTML = `<div class="max-w-[85%] rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 text-xs sm:text-sm text-amber-900"><strong>💡 Gợi ý từ Nexi (tối đa mức 2 lượt này):</strong> ${text}</div>`;
+      } else if (isIncident) {
+        div.innerHTML = `<div class="max-w-[85%] rounded-2xl bg-red-50 border-2 border-red-300 px-4 py-3 text-sm text-red-900 shadow-xs"><div class="text-xs font-extrabold uppercase text-red-600 mb-1">⚡ Có tình huống phát sinh!</div>${text.replace('[Sự cố]', '').trim()}</div>`;
+      } else {
+        div.innerHTML = `<div class="max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${isAI ? 'bg-white border border-emerald-100 text-gray-800' : 'bg-brand-dark text-white'}">${text}</div>`;
+      }
+      msgBox.appendChild(div);
+      msgBox.scrollTop = msgBox.scrollHeight;
+    }
+
+    function showHintModal() {
+      if (!activeScenario || arenaTurn >= 3) return;
+      openModal({
+        title: 'Dùng gợi ý?',
+        icon: '💡',
+        body: 'Dùng gợi ý thì tiêu chí của lượt này đạt tối đa mức 2. Bạn vẫn có thể hoàn thành các bậc lẻ. Tiếp tục?',
+        confirmText: 'Xem gợi ý',
+        onConfirm: () => {
+          arenaUsedHints.add(arenaTurn);
+          const hintText = activeScenario.goi_y?.[arenaTurn] || 'Hãy đọc kỹ lại dữ liệu tình huống ở cột bên trái.';
+          appendChatBubble('hint', hintText);
+        }
+      });
+    }
+
+    function sendArenaMessage() {
+      const input = document.getElementById('arena-user-input');
+      const text = input.value.trim();
+      if (!text) return;
+      if (text.length < 10) {
+        showToast('Bạn viết thêm lý do nhé, để AI có căn cứ chấm.', 'warning');
+        return;
+      }
+
+      input.value = '';
+      appendChatBubble('user', text);
+      arenaHistory.push({ turn: arenaTurn + 1, text });
+      arenaTurn++;
+
+      if (arenaTurn < activeScenario.luot.length) {
+        document.getElementById('arena-turn-num').textContent = String(arenaTurn + 1);
+        setTimeout(() => {
+          appendChatBubble('ai', activeScenario.luot[arenaTurn]);
+        }, 450);
+      } else {
+        document.getElementById('arena-input-area').classList.add('hidden');
+        document.getElementById('btn-hint').disabled = true;
+        spendTurn(5);
+        addXP(80);
+        setTimeout(renderArenaResult, 450);
+      }
+    }
+
+    function renderArenaResult() {
+      const sc = activeScenario;
+      const box = document.getElementById('arena-result-section');
+      const sampleGood = sc.bai_mau?.find(b => b.loai === 'tot')?.noi_dung || 'Không có bài mẫu.';
+
+      box.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-gray-100">
+          <div>
+            <span class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold">Hoàn thành 3 lượt • +80 XP</span>
+            <h3 class="text-2xl font-extrabold text-brand-dark mt-2">Kết quả & Đối chiếu Rubric – ${sc.id}</h3>
+          </div>
+          <button onclick="resetArenaChat()" class="px-4 py-2 rounded-xl border border-gray-200 text-sm font-bold text-gray-700 hover:bg-gray-50 self-start">Làm lại tình huống</button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h4 class="text-sm font-extrabold text-gray-900 uppercase mb-3">Bảng tiêu chí chấm (Rubric)</h4>
+            <div class="space-y-3">
+              ${(sc.tieu_chi || []).map(tc => `
+                <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-200 text-xs sm:text-sm">
+                  <div class="font-bold text-brand-dark mb-1">${tc.ma}: ${tc.ten}</div>
+                  <div class="text-gray-600 space-y-0.5">
+                    <div><strong class="text-gray-800">Mức 2:</strong> ${tc.muc['2'] || ''}</div>
+                    <div><strong class="text-emerald-700">Mức 3:</strong> ${tc.muc['3'] || ''}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="space-y-4">
+            <div class="p-4 rounded-2xl bg-brand-light border border-brand-mint">
+              <h4 class="text-sm font-extrabold text-brand-dark uppercase mb-2">Câu trả lời mẫu tham khảo (Mức 3)</h4>
+              <p class="text-sm text-gray-800 leading-relaxed">${sampleGood}</p>
+            </div>
+            <div class="p-4 rounded-2xl bg-blue-50 border border-blue-100 text-xs text-blue-900">
+              <strong>Lưu ý về gợi ý:</strong> ${arenaUsedHints.size ? `Bạn đã dùng gợi ý ở ${arenaUsedHints.size} lượt (các tiêu chí lượt đó tối đa mức 2).` : 'Bạn hoàn thành xuất sắc mà không cần dùng gợi ý!'}
+            </div>
+          </div>
+        </div>
+      `;
+      box.classList.remove('hidden');
+      box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // Enter để gửi trong Đấu trường AI
+    document.addEventListener('DOMContentLoaded', () => {
+      const textarea = document.getElementById('arena-user-input');
+      textarea.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          sendArenaMessage();
+        }
+      });
+    });
+
+    // ==================== TAB 5: HỒ SƠ & XẾP HẠNG ====================
+    function renderProfile() {
+      const u = appData.du_lieu_mau?.nguoi_dung || EMBEDDED_DATA.du_lieu_mau.nguoi_dung;
+      document.getElementById('profile-name').textContent = u.ten;
+      document.getElementById('profile-level').textContent = u.bac;
+      document.getElementById('profile-title').textContent = u.danh_hieu;
+      document.getElementById('profile-streak').textContent = u.streak;
+      document.getElementById('profile-xp-week').textContent = u.xp_tuan;
+      document.getElementById('profile-xp-total').textContent = u.xp_tong.toLocaleString('vi-VN');
+
+      // 6 miền năng lực số
+      const scores = [75, 68, 52, 85, 48, 70];
+      const domainsGrid = document.getElementById('digital-domains-grid');
+      domainsGrid.innerHTML = Object.entries(appData.mien_nang_luc_so).map(([k, name], i) => `
+        <div class="p-3.5 rounded-2xl bg-gray-50 border border-gray-100">
+          <div class="flex justify-between text-xs font-bold mb-1.5">
+            <span class="text-gray-800">${k}. ${name}</span>
+            <span class="text-brand-dark">${scores[i] || 50}%</span>
+          </div>
+          <div class="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
+            <div class="h-full bg-brand-dark rounded-full" style="width: ${scores[i] || 50}%"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // Huy hiệu
+      const badgesGrid = document.getElementById('badges-grid');
+      badgesGrid.innerHTML = (appData.huy_hieu || []).map((h, i) => `
+        <div class="p-3 rounded-2xl border text-center ${i < 4 ? 'bg-purple-50/60 border-purple-200' : 'bg-gray-50 border-gray-100 opacity-60'}">
+          <div class="text-2xl mb-1">${['👣', '🔍', '🛡️', '🎧', '⚓', '🤖', '🔥', '🌟'][i] || '🏅'}</div>
+          <div class="text-xs font-bold text-gray-900 leading-tight">${h.ten}</div>
+          <div class="text-[10px] text-gray-500 mt-1">${h.dieu_kien}</div>
+        </div>
+      `).join('');
+
+      // Bảng xếp hạng Top 5
+      const lb = document.getElementById('leaderboard-list');
+      const top5 = appData.du_lieu_mau?.top5 || EMBEDDED_DATA.du_lieu_mau.top5;
+      lb.innerHTML = top5.map(item => {
+        const isMe = item.ten === u.ten;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl border ${isMe ? 'bg-brand-light border-brand-mint' : 'bg-gray-50 border-gray-100'}">
+            <div class="flex items-center gap-3">
+              <span class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-extrabold ${item.hang === 1 ? 'bg-amber-400 text-amber-950' : item.hang === 2 ? 'bg-gray-300 text-gray-800' : item.hang === 3 ? 'bg-orange-200 text-orange-900' : 'bg-white text-gray-600'}">${item.hang}</span>
+              <span class="text-sm font-bold text-gray-900">${item.ten} ${isMe ? '<span class="text-[10px] text-brand-dark">(Bạn)</span>' : ''}</span>
+            </div>
+            <span class="text-sm font-extrabold text-brand-dark">${item.xp} XP</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== KHỞI TẠO ====================
+    window.addEventListener('DOMContentLoaded', () => {
+      navigate('home');
+      renderPlacement();
+      renderRoadmap();
+      populateScenarioSelect();
+      renderProfile();
+      tryAutoFetchJSON();
+    });
+  </script>
+</body>
+</html>
